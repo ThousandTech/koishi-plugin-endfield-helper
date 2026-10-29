@@ -116,6 +116,18 @@ describe('attendance persistence and retries', () => {
     await Promise.all([h.service.tasks.signOne(binding), h.service.tasks.signOne(binding)])
     expect(post).toHaveBeenCalledOnce()
   })
+  it('manual attendance obeys the persisted five-minute retry delay', async () => {
+    let clock = now
+    const post = vi.spyOn(h.service.client, 'post').mockRejectedValue(new ApiError('network', '后端请求超时'))
+    const tasks = new Tasks(h.app, h.service.store, h.service.client, h.service.config, h.service.life.signal, vi.fn(), () => clock)
+    const first = await tasks.signOne(binding)
+    const immediate = await tasks.signOne(binding)
+    expect(post).toHaveBeenCalledOnce()
+    expect(immediate.lastAttempt).toBe(first.lastAttempt)
+    clock += 300000
+    await tasks.signOne(binding)
+    expect(post).toHaveBeenCalledTimes(2)
+  })
   it('does not count a generic forbidden as expired auth and treats already signed as success', async () => {
     vi.spyOn(h.service.client, 'post').mockResolvedValue({ already_signed: true })
     expect(await h.service.tasks.signOne(binding)).toMatchObject({ success: true, message: '今日已签到' })

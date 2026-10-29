@@ -114,11 +114,11 @@ export class Tasks {
       } catch (e) { if (this.signal.aborted) throw e }
     }
   }
-  async signOne(b: Binding, now = this.now(), force = false): Promise<Attendance> {
+  async signOne(b: Binding, now = this.now()): Promise<Attendance> {
     const date = zonedClock(now, this.config.timezone).date, id = key(b.id, date)
     return this.store.lock.run(id, async () => {
       let state = (await this.store.db.get('endfield_attendance', { id }))[0]
-      if (state?.success || state && (state.attempts >= 3 || !force && now - state.lastAttempt < 300000)) return state
+      if (state?.success || state && (state.attempts >= 3 || now - state.lastAttempt < 300000)) return state
       this.signal.throwIfAborted()
       state = { id, bindingId: b.id, date, success: false, attempts: (state?.attempts ?? 0) + 1, lastAttempt: now, message: '签到请求中' }
       await this.store.db.upsert('endfield_attendance', [state])

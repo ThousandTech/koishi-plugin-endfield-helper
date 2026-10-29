@@ -169,7 +169,7 @@ export class Endfield {
     if (name === 'attendance') {
       const rows = await this.store.list(c.platform, c.userId); if (!rows.length) return '未绑定账号。'
       const out: string[] = []
-      for (const b of rows) { if (out.length) await sleep(this.config.signInInterval, this.life.signal); const result = await this.tasks.signOne({ ...b, botId: c.botId }, Date.now(), true); out.push(`${b.nickname}：${result.message}${!result.success ? `（今日尝试 ${result.attempts}/3）` : ''}`) }
+      for (const b of rows) { if (out.length) await sleep(this.config.signInInterval, this.life.signal); const result = await this.tasks.signOne({ ...b, botId: c.botId }); out.push(`${b.nickname}：${result.message}${!result.success ? `（今日尝试 ${result.attempts}/3；重试间隔至少五分钟）` : ''}`) }
       return out.join('\n')
     }
     const account = await this.account(c), b = { ...account.b, botId: c.botId }, auth = account.c
@@ -178,7 +178,7 @@ export class Endfield {
     if (name === 'operators') return this.panels.list(b, this.config.operatorListBg)
     if (name === 'panel-sync') return this.sync(b, 'panel')
     if (name === 'gacha-status') { const r = await this.client.get(auth, '/api/endfield/gacha/sync/status'); return `抽卡同步状态：${r.status || '未知'}\n完成 ${r.total ?? r.count ?? '—'}，失败 ${r.failed_ids?.length ?? r.failed ?? 0}` }
-    if (name === 'gacha-sync') { await session.send(h.text('已提交抽卡同步，等待后端完成后生成分析。')); const message = await this.sync(b, 'gacha'); const view = await this.analysis(b); view.text = `${message}\n${view.text}`; return view }
+    if (name === 'gacha-sync') { await session.send(h.text('正在提交抽卡同步，等待后端完成后生成分析。')); const message = await this.sync(b, 'gacha'); const view = await this.analysis(b); view.text = `${message}\n${view.text}`; return view }
     if (name === 'analysis') return this.analysis(b)
     if (name === 'records') { const page = n(arg, 1); const [raw, stats, info] = await Promise.all([this.client.get(auth, '/api/endfield/gacha/records', { page, limit: 10 }), this.client.get(auth, '/api/endfield/gacha/stats'), this.up(auth)]); return recordView(b, raw, stats, page, info) }
     if (name === 'crisis') {
@@ -212,7 +212,9 @@ export class Endfield {
       const query = match[1].trim()
       const c = sessionCaller(session), b = await this.store.primary(c.platform, c.userId)
       if (!b) return next()
-      const catalogue = await this.client.optional(this.client.get({ ...c, token: b.token }, '/api/endfield/search/chars'))
+      let catalogue: Data | undefined
+      try { catalogue = await this.client.optional(this.client.get({ ...c, token: b.token }, '/api/endfield/search/chars')) }
+      catch (e) { return h.text(e instanceof Error ? e.message : '角色名称查询失败').toString() }
       const chars = array(Array.isArray(catalogue) ? catalogue : catalogue?.chars ?? catalogue?.list)
       if (!chars.some(ch => ch.name === query || ch.name_cn === query || array<string>(ch.aliases).includes(query))) return next()
       return this.safe('panel', session, query)

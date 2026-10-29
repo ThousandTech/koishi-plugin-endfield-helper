@@ -14,12 +14,18 @@ export const rarity = (value: unknown) => Math.max(1, Math.min(6, n(o(value).val
 export const percent = (x: unknown, max: unknown) => n(max) > 0 ? Math.max(0, Math.min(100, n(x) / n(max) * 100)) : 0
 export const user = (b: Binding, note: Data = {}) => ({ userNickname: note.base?.name || b.nickname, userUid: b.roleId, userLevel: note.base?.level ?? 0, userAvatar: note.base?.avatarUrl || '' })
 export function medals(raw: unknown, tz: string): Data[] {
-  return array(raw).map(m => {
+  const weight: Record<string, number> = { achv_type_special: 3, achv_type_quest: 2, achv_type_growth: 1 }
+  return [...array(raw)].sort((a, b) => {
+    const key = (m: Data) => { const d = o(m.achievementData); return [Number(!!d.canCertify), weight[s(d.cate)] ?? 2, n(d.initLevel, 1), n(m.level ?? d.initLevel, 1), n(m.obtainTs)] }
+    const ka = key(a), kb = key(b)
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i]
+    return 0
+  }).map(m => {
     const d = o(m.achievementData); const level = n(m.level ?? d.initLevel, 1)
     const name = s(d.name ?? m.name, '未知').replace(/^"|"$/g, '')
     return { name, initial: name[0], level, isPlated: !!m.isPlated, date: formatTime(m.obtainTs, tz).split(' ')[0],
       icon: m.isPlated && d.platedIcon || level >= 3 && d.reforge3Icon || level >= 2 && d.reforge2Icon || d.initIcon || d.platedIcon || '', obtainTs: n(m.obtainTs) }
-  }).sort((a, b) => Number(b.isPlated) - Number(a.isPlated) || b.level - a.level || b.obtainTs - a.obtainTs)
+  })
 }
 export function staminaView(b: Binding, raw: Data, note: Data, tz: string): View {
   const st = o(raw.stamina), daily = o(raw.dailyMission), base = user(b, note)
@@ -37,10 +43,11 @@ export function noteView(b: Binding, note: Data, stamina: Data, tz: string): Vie
     base: { ...base, roleId: base.roleId || b.roleId, name: base.name || b.nickname, serverName: base.serverName || b.serverName,
       mainMissionDesc: base.mainMission?.description || '自由开拓', createTimeStr: formatTime(base.createTime, tz), lastOnlineStr: formatTime(base.lastLoginTime || base.lastOnline || base.lastOnlineTime, tz) },
     stats: { charNum: base.charNum ?? array(note.chars).length, weaponNum: base.weaponNum ?? 0, docNum: base.docNum ?? 0, achieveCount: achieve.count ?? 0,
+      staminaCurrent: stamina.stamina?.current ?? '—', staminaMax: stamina.stamina?.max ?? '—', registerNum: base.registerNum ?? base.regNum,
       bpLevel: bp.curLevel ?? 0, bpMax: bp.maxLevel ?? 60, activation: daily.activation ?? '—', maxActivation: daily.maxActivation ?? 100,
-      progressDailyPct: percent(daily.activation, daily.maxActivation ?? 100), progressWeeklyPct: percent(weekly.score ?? weekly.current, weekly.max ?? weekly.total ?? 10),
-      progressBpPct: percent(bp.curLevel, bp.maxLevel ?? 60), weeklyScore: weekly.score ?? weekly.current ?? 0, weeklyMax: weekly.max ?? weekly.total ?? 10, teamCount: base.teamCount ?? note.teamCount },
-    achievements: medals(achieve.achieveMedals, tz).slice(0, 12), chars: array(note.chars).map(c => ({ name: c.name, level: c.level, star: rarity(c.rarity), sqUrl: c.avatarSqUrl })),
+      progressDailyPct: percent(daily.activation, daily.maxActivation ?? 100), progressWeeklyPct: percent(weekly.score ?? weekly.activation ?? weekly.current, weekly.maxScore ?? weekly.maxActivation ?? weekly.max ?? weekly.total ?? 10),
+      progressBpPct: percent(bp.curLevel, bp.maxLevel ?? 60), weeklyScore: weekly.score ?? weekly.activation ?? weekly.current ?? 0, weeklyMax: weekly.maxScore ?? weekly.maxActivation ?? weekly.max ?? weekly.total ?? 10, teamCount: base.teamCount ?? note.teamCount },
+    achievements: medals(achieve.achieveMedals, tz).slice(0, 10), chars: array(note.chars).map(c => ({ name: c.name, level: c.level, star: rarity(c.rarity), sqUrl: c.avatarSqUrl })),
     charNum: array(note.chars).length, medalPanelBg: '', charsPanelBg: '',
   }
   return { template: 'note/note', data, text: `【${data.base.name}】UID ${data.base.roleId}\n等级 ${base.level ?? '—'} / 世界等级 ${base.worldLevel ?? '—'}\n干员 ${data.stats.charNum} / 武器 ${data.stats.weaponNum} / 成就 ${data.stats.achieveCount}\n主线：${data.base.mainMissionDesc}\n${staminaView(b, stamina, note, tz).text}` }

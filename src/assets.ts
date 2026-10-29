@@ -2,6 +2,8 @@ import { lookup } from 'node:dns/promises'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile, mkdir, readdir, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
+import { request } from 'node:https'
+import type { IncomingMessage } from 'node:http'
 import ipaddr from 'ipaddr.js'
 import type { Config } from './config'
 
@@ -17,7 +19,6 @@ export async function validateAssetUrl(raw: string, extraHosts: string[] = []): 
   return u
 }
 export class Assets {
-  private pending = new Map<string, Promise<string>>()
   constructor(readonly directory: string, readonly config: Config, readonly signal: AbortSignal) {}
   async get(raw: string, taskSignal?: AbortSignal): Promise<string> {
     if (!raw || !/^https:\/\//i.test(raw)) return ''
@@ -29,20 +30,29 @@ export class Assets {
       let url = raw
       for (let redirects = 0; redirects < 5; redirects++) {
         const checked = await validateAssetUrl(url, this.config.assetHosts)
-        const response = await fetch(checked, { redirect: 'manual', signal: AbortSignal.any([this.signal, AbortSignal.timeout(10000), ...(taskSignal ? [taskSignal] : [])]) })
-        if ([301, 302, 303, 307, 308].includes(response.status)) {
-          const location = response.headers.get('location'); await response.body?.cancel()
+        // Pin the checked public address on the actual socket, preventing DNS-rebinding
+        // between validation and connection. TLS still verifies the original hostname.
+        const addresses = await lookup(checked.hostname, { all: true })
+        if (!addresses.length || addresses.some(a => ipaddr.process(a.address).range() !== 'unicast')) return ''
+        const address = addresses[0]
+        const signal = AbortSignal.any([this.signal, AbortSignal.timeout(10000), ...(taskSignal ? [taskSignal] : [])])
+        const response = await new Promise<IncomingMessage>((resolve, reject) => {
+          const req = request(checked, { signal, family: address.family,
+            lookup: (_host, _options, callback) => callback(null, address.address, address.family),
+          }, resolve)
+          req.on('error', reject); req.end()
+        })
+        if ([301, 302, 303, 307, 308].includes(response.statusCode || 0)) {
+          const location = response.headers.location; response.destroy()
           if (!location) return ''; url = new URL(location, checked).href; continue
         }
-        if (!response.ok || !/^image\/(png|jpeg|webp|gif|svg\+xml|avif)(?:;|$)/i.test(response.headers.get('content-type') ?? '')) { await response.body?.cancel(); return '' }
-        const mime = response.headers.get('content-type')!.split(';')[0]
-        if (Number(response.headers.get('content-length')) > 10 * 1024 * 1024) { await response.body?.cancel(); return '' }
+        if (response.statusCode !== 200 || !/^image\/(png|jpeg|webp|gif|svg\+xml|avif)(?:;|$)/i.test(response.headers['content-type'] ?? '')) { response.destroy(); return '' }
+        const mime = response.headers['content-type']!.split(';')[0]
+        if (Number(response.headers['content-length']) > 10 * 1024 * 1024) { response.destroy(); return '' }
         const chunks: Uint8Array[] = []; let size = 0
-        const reader = response.body?.getReader()
-        if (!reader) return ''
         try {
-          while (true) { const part = await reader.read(); if (part.done) break; size += part.value.length; if (size > 10 * 1024 * 1024) { await reader.cancel(); return '' }; chunks.push(part.value) }
-        } finally { reader.releaseLock() }
+          for await (const chunk of response) { size += chunk.length; if (size > 10 * 1024 * 1024) return ''; chunks.push(chunk) }
+        } finally { response.destroy() }
         const result = `data:${mime};base64,${Buffer.concat(chunks).toString('base64')}`
         await mkdir(this.directory, { recursive: true })
         await writeFile(path, result)

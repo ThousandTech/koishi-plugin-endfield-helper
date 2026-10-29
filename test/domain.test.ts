@@ -4,6 +4,7 @@ import { evaluate, indicatorDescription, contracts, pickContract } from '../src/
 import { processedStats, showcase, templateId } from '../src/panel'
 import { binding, card, pools, activities, records, stats } from './fixtures'
 import { zonedClock } from '../src/tasks'
+import { medals } from '../src/views'
 describe('business invariants', () => {
   it('keeps limited and joint pity separate and excludes free pulls', () => {
     const view = analysisView(binding, { limited: { records: records.filter(r => r.pool_type === 'limited'), complete: true, pages: 1 }, joint: { records: records.filter(r => r.pool_type === 'joint'), complete: true, pages: 1 } }, stats, upInfo(pools, activities), {}, 'Asia/Shanghai')
@@ -35,5 +36,14 @@ describe('business invariants', () => {
   it('uses Asia/Shanghai calendar dates across the UTC boundary', () => {
     expect(zonedClock(Date.parse('2026-10-28T16:05:00Z'), 'Asia/Shanghai')).toEqual({ date: '2026-10-29', time: '00:05' })
     expect(zonedClock(Date.parse('2026-10-29T15:59:00Z'), 'Asia/Shanghai').date).toBe('2026-10-29')
+  })
+  it('preserves achievement certification, category, initial-level and timestamp priority', () => {
+    const rows = [
+      { name: '镀层成长', isPlated: true, level: 5, achievementData: { cate: 'achv_type_growth' } },
+      { name: '特殊', level: 1, achievementData: { cate: 'achv_type_special' } },
+      { name: '可认证', level: 1, achievementData: { canCertify: true, cate: 'achv_type_growth' } },
+      { name: '近期特殊', level: 1, obtainTs: 200, achievementData: { cate: 'achv_type_special' } },
+    ]
+    expect(medals(rows, 'Asia/Shanghai').map(m => m.name)).toEqual(['可认证', '近期特殊', '特殊', '镀层成长'])
   })
 })

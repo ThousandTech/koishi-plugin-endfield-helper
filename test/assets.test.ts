@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Readable } from 'node:stream'
+import { EventEmitter } from 'node:events'
+import { mkdtemp, rm, writeFile, utimes, readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const mocks = vi.hoisted(() => ({ lookup: vi.fn(), request: vi.fn() }))
+vi.mock('node:dns/promises', () => ({ lookup: mocks.lookup }))
+vi.mock('node:https', () => ({ request: mocks.request }))
+import { Assets, validateAssetUrl } from '../src/assets'
+import { defaults } from '../src/config'
+
+describe('material fetch boundaries', () => {
+  let directory: string
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'endfield-assets-'))
+    mocks.lookup.mockReset().mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+    mocks.request.mockReset()
+  })
+  afterEach(async () => { await rm(directory, { recursive: true, force: true }) })
+  const assets = () => new Assets(directory, defaults, new AbortController().signal)
+  function reply(headers: Record<string, string | undefined>, status = 200, body = 'image') {
+    mocks.request.mockImplementationOnce((_url, options, callback) => {
+      const req = new EventEmitter() as EventEmitter & { end(): void }
+      req.end = () => { const response = Readable.from([Buffer.from(body)]) as any; response.statusCode = status; response.headers = headers; callback(response) }
+      return req
+    })
+  }
+  it('pins a validated public address and caches successful images', async () => {
+    reply({ 'content-type': 'image/png' })
+    const a = assets(), url = 'https://static.skland.com/test.png'
+    expect(await a.get(url)).toBe('data:image/png;base64,aW1hZ2U=')
+    expect(await a.get(url)).toBe('data:image/png;base64,aW1hZ2U=')
+    expect(mocks.request).toHaveBeenCalledOnce()
+    const opts = mocks.request.mock.calls[0][1], callback = vi.fn()
+    opts.lookup('static.skland.com', {}, callback)
+    expect(callback).toHaveBeenCalledWith(null, '93.184.216.34', 4)
+  })
+  it('rejects a redirect to a private target before another socket is created', async () => {
+    reply({ location: 'https://127.0.0.1/private.png' }, 302)
+    expect(await assets().get('https://static.skland.com/test.png')).toBe('')
+    expect(mocks.request).toHaveBeenCalledOnce()
+  })
+  it('rechecks allowed redirect hosts and rejects mixed public/private DNS', async () => {
+    mocks.lookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }, { address: '192.168.1.1', family: 4 }])
+    await expect(validateAssetUrl('https://static.skland.com/test.png')).rejects.toThrow('非公网')
+    expect(mocks.request).not.toHaveBeenCalled()
+  })
+  it.each([{ 'content-type': 'text/html' }, { 'content-type': 'image/png', 'content-length': '10485761' }])('does not cache unacceptable responses %j', async headers => {
+    reply(headers)
+    expect(await assets().get('https://static.skland.com/test.png')).toBe('')
+    expect(await readdir(directory)).toEqual([])
+  })
+  it('cleans expired cache entries without touching unrelated files', async () => {
+    const old = join(directory, 'a'.repeat(64) + '.asset'), keep = join(directory, 'keep.txt')
+    await writeFile(old, 'old'); await writeFile(keep, 'keep'); await utimes(old, 0, 0)
+    await assets().cleanup()
+    expect(await readdir(directory)).toEqual(['keep.txt'])
+  })
+})

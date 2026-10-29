@@ -33,7 +33,7 @@ export class Renderer {
   private async css(url: string): Promise<string> {
     const path = fileURLToPath(url)
     if (!resolve(path).startsWith(resourceRoot + sep)) return ''
-    let css = await readFile(path, 'utf8')
+    let css = this.env.renderString(await readFile(path, 'utf8'), { _res_path: pathToFileURL(resourceRoot).href + '/', pluResPath: pathToFileURL(resourceRoot).href + '/' })
     for (const match of [...css.matchAll(/url\(\s*['"]?([^'"\)]+)['"]?\s*\)/g)]) {
       const asset = new URL(match[1].trim(), url).href
       const value = asset.startsWith('file:') ? await this.local(asset) : ''
@@ -44,13 +44,13 @@ export class Renderer {
   compile(view: View): string {
     if (!templates.includes(view.template as typeof templates[number])) throw new Error('未知渲染模板')
     const pluResPath = pathToFileURL(resourceRoot).href + '/'
-    return this.env.render(view.template + '.njk', { copyright: 'Endfield Plugin | Koishi', ...view.data, pluResPath, _res_path: pluResPath })
+    return this.env.render(view.template + '.njk', { copyright: 'Endfield Plugin | Koishi', ...view.data, pluResPath, _res_path: pluResPath }).replace(/\s+on[a-z]+="[^"]*"/gi, '')
   }
   async html(view: View, signal = this.signal): Promise<string> {
     let html = this.compile(view)
     for (const m of [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)">/g)]) html = html.replace(m[0], `<style>${await this.css(m[1])}</style>`)
     // Resolve all URLs outside Chromium; the screenshot page cannot perform network or file IO.
-    const urls = [...new Set([...html.matchAll(/(?:src=["']|url\(["']?)([^"'\s\)<>]+)["']?/g)].map(m => m[1]))]
+    const urls = [...new Set([...html.matchAll(/\bsrc\s*=\s*["']([^"']*)["']|url\(\s*["']?([^"'\)]*?)["']?\s*\)/g)].map(m => (m[1] ?? m[2]).trim()).filter(Boolean))]
     const replacements = await Promise.all(urls.map(async url => [url, url.startsWith('file:') ? await this.local(url) : url.startsWith('https:') ? await this.assets.get(url.replaceAll('&amp;', '&'), signal) : url.startsWith('data:') ? url : ''] as const))
     for (const [url, value] of replacements) html = html.split(url).join(value || 'data:image/png;base64,')
     return html
@@ -70,6 +70,7 @@ export class Renderer {
     const signal = AbortSignal.any([this.signal, AbortSignal.timeout(this.config.renderTimeout)])
     await this.acquire(signal)
     let page: Page | undefined
+    let rejectAbort: (() => void) | undefined
     const onAbort = () => { void page?.close().catch(() => {}) }
     signal.addEventListener('abort', onAbort, { once: true })
     try {
@@ -85,19 +86,40 @@ export class Renderer {
           await page.setRequestInterception(true)
           page.on('request', req => { void (req.url().startsWith('data:') ? req.continue() : req.abort()).catch(() => {}) })
           await page.setContent(html, { waitUntil: 'load', timeout: this.config.renderTimeout })
-          await page.evaluate(async () => { await document.fonts.ready; await Promise.all(Array.from(document.images, img => img.decode().catch(() => {}))) })
+          await page.evaluate(async () => {
+            await document.fonts.ready
+            await Promise.all(Array.from(document.images, img => img.decode().catch(() => {})))
+            // Fixed DOM fallbacks replace the original inline onerror scripts. Only this
+            // trusted function runs; templates and remote content cannot execute script.
+            for (const img of Array.from(document.images)) {
+              if (img.naturalWidth) continue
+              img.style.display = 'none'
+              const next = img.nextElementSibling as HTMLElement | null
+              if (/^(zone|room|stamina)-bg-img$/.test(img.className)) {
+                if (next) next.style.display = 'none'
+                img.parentElement?.classList.remove('has-bg')
+              }
+              if (img.classList.contains('officer-avatar')) img.parentElement?.classList.add('no-avatar')
+              if (img.classList.contains('bind-avatar') && next) next.style.display = 'flex'
+              if (img.classList.contains('zone-pin-icon')) {
+                const fallback = document.createElement('span'); fallback.className = 'zone-pin-text'; fallback.textContent = '◎'; img.replaceWith(fallback)
+              }
+            }
+          })
           const element = await page.$('body > div, body > main, body > section')
           const box = await element?.boundingBox()
           return Buffer.from(await page.screenshot({ type: 'png', ...(box ? { clip: box } : { fullPage: true }), captureBeyondViewport: true }))
         })(),
         new Promise<never>((_, reject) => {
-          if (signal.aborted) reject(new Error('渲染超时或已取消'))
-          else signal.addEventListener('abort', () => reject(new Error('渲染超时或已取消')), { once: true })
+          rejectAbort = () => reject(new Error('渲染超时或已取消'))
+          if (signal.aborted) rejectAbort()
+          else signal.addEventListener('abort', rejectAbort, { once: true })
         }),
       ])
       return result
     } finally {
       signal.removeEventListener('abort', onAbort)
+      if (rejectAbort) signal.removeEventListener('abort', rejectAbort)
       if (page) { await page.close().catch(() => {}); this.pages.delete(page) }
       this.active--; this.waiters.values().next().value?.()
     }

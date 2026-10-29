@@ -89,7 +89,9 @@ export class Panels {
     }
     if (!stats.summary?.hp) stats.hint = computeError ? '面板属性计算异常，后端无法计算此干员属性，请等待修复。' : id && !friendHit ? '未找到好友展示角色，请将干员放到主页展示后同步。' : unsynced
     if (!available.cached.complete) stats.hint = `${stats.hint || ''} 同步缓存列表不完整。`.trim()
-    return operatorView(b, full, matched, stats)
+    const view = operatorView(b, full, matched, stats)
+    Object.assign(view.data, user(b, note))
+    return view
   }
   async list(b: Binding, bg: string): Promise<View> {
     const detail = detailOf(await this.client.game(callerFor(b), 'card/detail', b.roleId, b.serverId, { userId: b.roleId }))
@@ -97,15 +99,17 @@ export class Panels {
     const synced = new Map(available.cached.records.map((ch, i) => [templateId(ch), i]))
     const friends = new Set(available.friend.chars.map(ch => templateId(ch)))
     const colors: Data = { 物理: 'PHY', 灼热: 'FIRE', 寒冷: 'ICE', 电磁: 'ELEC', 自然: 'NATURE' }
+    const palette: Record<string, [string, string]> = { PHY: ['#888888', 'rgba(136,136,136,0.5)'], FIRE: ['#FF623D', 'rgba(255,98,61,0.5)'], ELEC: ['#FFC000', 'rgba(255,192,0,0.5)'], ICE: ['#21C6D0', 'rgba(33,198,208,0.5)'], NATURE: ['#9EDC23', 'rgba(158,220,35,0.5)'] }
     const operators = array(detail.chars).map(c => {
       const d = o(c.charData ?? c), id = templateId(c, d), name = s(d.name, '未知'), profession = label(d.profession), property = label(d.property)
       return { name, nameChars: Array.from(name), level: n(c.level), rarity: rarity(d.rarity), templateId: id, profession, property, imageUrl: d.avatarRtUrl || d.illustrationUrl || '',
         professionIcon: profession ? localAsset(`meta/class/${profession}.jpg`) : '', propertyIcon: property ? localAsset(`meta/attrpanle/${property}.jpg`) : '',
         phaseIcon: localAsset(`meta/phases/phase-${n(c.evolvePhase)}.png`), potentialLevel: n(c.potentialLevel), evolvePhase: n(c.evolvePhase), colorCode: colors[property] || 'PHY',
+        accent: palette[colors[property] || 'PHY'][0], accentSemi: palette[colors[property] || 'PHY'][1],
         isFriendShowcase: synced.has(id) || friends.has(id), syncOrder: synced.get(id) ?? Infinity }
     }).sort((a, b) => Number(b.isFriendShowcase) - Number(a.isFriendShowcase) || a.syncOrder - b.syncOrder || b.rarity - a.rarity || b.level - a.level)
     return { template: 'operator/list', data: { ...user(b, detail), totalCount: operators.length, operators, listBgFile: bg === 'random' ? (Math.random() > .5 ? 'bg1.png' : 'bg2.png') : bg,
-      listCardWidthPx: 300, listColumnCount: 6, listGapPx: 12, listContentWidth: 1860, listPageWidth: 1916, listCardScale: .375 },
+      pageWidth: 1916, listCardWidthPx: 300, listColumnCount: 6, listGapPx: 12, listContentWidth: 1860, listPageWidth: 1916, listCardScale: .375 },
       text: `干员列表（${operators.length}）${available.cached.complete ? '' : ' 同步状态列表不完整'}\n${operators.map(ch => `${ch.name} Lv.${ch.level} ${ch.rarity}星${ch.isFriendShowcase ? ' 展示/同步' : ''}`).join('\n') || '暂无干员。'}` }
   }
 }
