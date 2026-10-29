@@ -108,7 +108,7 @@ export class Logins {
     } finally {
       this.flows.delete(owner)
       f.controller.abort()
-      await Promise.allSettled(recalls.map(id => s.bot.deleteMessage(s.channelId!, id)))
+      await Promise.allSettled(recalls.map(async id => { try { await s.bot.deleteMessage?.(s.channelId!, id) } catch {} }))
     }
   }
   async poll(c: Caller, mode: 'auth' | 'qr', initial: Data, signal: AbortSignal): Promise<LoginResult> {
