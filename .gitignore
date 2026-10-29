@@ -1,0 +1,10 @@
+node_modules/
+lib/
+coverage/
+.cache/
+data/
+artifacts/
+*.tgz
+.env*
+!.env.example
+koishi.local.yml

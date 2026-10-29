@@ -1,0 +1,38 @@
+{
+  "name": "koishi-plugin-endfield",
+  "version": "1.0.0",
+  "description": "终末地协议终端：绑定、便签、面板、抽卡、建设、公告及订阅",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "license": "AGPL-3.0-only",
+  "files": ["lib", "resources", "README.md", "NOTICE.md", "LICENSE", "docs"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:render": "tsx scripts/render.ts",
+    "cli": "tsx scripts/cli.ts",
+    "check": "npm run typecheck && npm run build && npm test && npm pack --dry-run",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "koishi": "4.18.11", "koishi-plugin-puppeteer": "3.9.0" },
+  "dependencies": { "nunjucks": "3.2.4", "sanitize-html": "2.17.0", "ipaddr.js": "2.2.0" },
+  "devDependencies": {
+    "koishi": "4.18.11",
+    "koishi-plugin-puppeteer": "3.9.0",
+    "@koishijs/plugin-database-sqlite": "4.7.0",
+    "@koishijs/plugin-mock": "2.6.6",
+    "@types/node": "24.10.0",
+    "@types/nunjucks": "3.2.6",
+    "@types/sanitize-html": "2.16.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "4.0.18"
+  },
+  "koishi": {
+    "description": { "zh": "终末地协议终端原生插件，保留中文指令与原版图片样式" },
+    "service": { "required": ["database", "puppeteer"] }
+  }
+}
