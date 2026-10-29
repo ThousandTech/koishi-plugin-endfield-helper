@@ -69,9 +69,10 @@ export class EndfieldClient {
         if (rows.length && seen.has(fingerprint)) throw new ApiError('business', '后端重复返回同一页')
         seen.add(fingerprint)
         records.push(...rows)
-        const total = Number(data.total ?? data.total_count)
+        const meta = object(data)
+        const total = Number(meta.total ?? meta.total_count)
         if (Number.isFinite(total)) expected = total
-        const pages = Number(data.pages ?? data.total_pages)
+        const pages = Number(meta.pages ?? meta.total_pages)
         const size = Number(params.limit ?? params.page_size ?? 20)
         if (records.length >= (expected ?? Infinity) || (Number.isFinite(pages) && page >= pages) || (!rows.length || (!Number.isFinite(pages) && expected === undefined && rows.length < size))) {
           const complete = expected === undefined || records.length >= expected

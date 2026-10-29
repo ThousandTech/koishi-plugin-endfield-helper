@@ -62,7 +62,7 @@ export class Store {
   }
   async invalidToken(token: string) { for (const b of await this.db.get('endfield_binding', { token })) await this.remove(b) }
   private async resetEdges(platform: string, userId: string) {
-    await this.db.set('endfield_subscription', { platform, userId, type: { $in: ['stamina', 'ticket'] } }, { bindingId: '', armed: false, states: {}, revision: randomUUID() })
+    for (const type of ['stamina', 'ticket'] as const) await this.db.set('endfield_subscription', { platform, userId, type }, { bindingId: '', armed: false, states: {}, revision: randomUUID() })
   }
   subscriptionId(type: SubscriptionKind, target: Target, userId: string) {
     return type === 'announcement' ? key(type, target.platform, target.botId, target.kind, target.targetId)
