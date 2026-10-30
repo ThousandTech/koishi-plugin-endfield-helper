@@ -17,7 +17,7 @@ import { achievementView, announcementListView, announcementView, areaView, cale
 import { array, backendUser, callerFor, number as n, object as o, string as s, type Binding, type Caller, type Data, type GachaRecord, type Page, type SubscriptionKind, type Target, type View } from './types'
 
 export { Config } from './config'
-export const name = 'endfield'
+export const name = 'endfield-helper'
 export const inject = ['database', 'puppeteer']
 export const usage = '终末地协议终端。配置 API Key 后发送 zmd 查看帮助；密码/验证码仅在私聊交互中使用。默认每日 00:05（Asia/Shanghai）为全部绑定签到。'
 

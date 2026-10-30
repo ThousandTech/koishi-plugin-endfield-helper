@@ -7,7 +7,7 @@ import type { IncomingMessage } from 'node:http'
 import ipaddr from 'ipaddr.js'
 import type { Config } from './config'
 
-const officialHosts = ['shallow.ink', 'skland.com', 'skport.com', 'hypergryph.com', 'hg-cdn.com', 'hypergryph.net', 'gryphline.com', 'gryphline.net', 'ak.hypergryph.com', 'static.prts.wiki', 'prts.wiki']
+const officialHosts = ['shallow.ink', 'skland.com', 'skport.com', 'hypergryph.com', 'hg-cdn.com', 'hypergryph.net', 'gryphline.com', 'gryphline.net', 'ak.hypergryph.com', 'bbs.hycdn.cn', 'static.prts.wiki', 'prts.wiki']
 const matches = (host: string, allowed: string) => host === allowed || host.endsWith('.' + allowed)
 export async function validateAssetUrl(raw: string, extraHosts: string[] = []): Promise<URL> {
   const u = new URL(raw)

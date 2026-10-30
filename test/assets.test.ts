@@ -36,6 +36,9 @@ describe('material fetch boundaries', () => {
     opts.lookup('static.skland.com', {}, callback)
     expect(callback).toHaveBeenCalledWith(null, '93.184.216.34', 4)
   })
+  it('allows the Endfield image host returned by the game API', async () => {
+    await expect(validateAssetUrl('https://bbs.hycdn.cn/image/test.png')).resolves.toMatchObject({ hostname: 'bbs.hycdn.cn' })
+  })
   it('rejects a redirect to a private target before another socket is created', async () => {
     reply({ location: 'https://127.0.0.1/private.png' }, 302)
     expect(await assets().get('https://static.skland.com/test.png')).toBe('')

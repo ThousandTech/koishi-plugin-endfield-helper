@@ -1,5 +1,5 @@
 {
-  "name": "koishi-plugin-endfield",
+  "name": "koishi-plugin-endfield-helper",
   "version": "1.0.0",
   "description": "终末地协议终端：绑定、便签、面板、抽卡、建设、公告及订阅",
   "main": "lib/index.js",
