@@ -221,7 +221,10 @@ export class Endfield {
     })
   }
   async safe(name: string, session: Session, arg?: any): Promise<string> {
-    try { return await this.respond(await this.execute(name, session, arg)) }
+    try {
+      if (this.config.commandReply.trim()) await session.send(h.text(this.config.commandReply))
+      return await this.respond(await this.execute(name, session, arg))
+    }
     catch (error) { return h.text(error instanceof ApiError ? error.message : error instanceof Error ? error.message : '查询失败，请稍后重试。').toString() }
   }
 }

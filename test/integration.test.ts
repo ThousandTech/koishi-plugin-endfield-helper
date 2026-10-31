@@ -3,6 +3,7 @@ import { harness } from './harness'
 import { binding, mockTransport } from './fixtures'
 import { commands } from '../src/commands'
 import { key } from '../src/store'
+import { defaults } from '../src/config'
 let h: Awaited<ReturnType<typeof harness>>
 beforeEach(async () => { h = await harness() })
 afterEach(async () => { await h?.close() })
@@ -11,7 +12,8 @@ describe('Koishi + real SQLite', () => {
     expect(commands.length).toBeGreaterThan(30)
     for (const command of ['理智', '便签', '成就列表', '干员列表', '干员面板 莱万汀', '危机 指标', '帝江号建设', '地区建设', '抽卡记录 1', '抽卡分析', '全服统计 国际服', '卡池信息', '公告', '公告详情 a1', '公告最新', '日历', '绑定列表', 'zmd']) {
       const replies = await h.client.receive(command)
-      expect(replies.join('\n'), command).not.toBe('')
+      expect(replies[0], command).toBe(defaults.commandReply)
+      expect(replies.length, command).toBeGreaterThan(1)
       expect(replies.join('\n'), command).not.toMatch(/unknown|未知指令|业务请求失败|Cannot read|parse|Error|Unable to call/)
     }
   })
@@ -20,8 +22,45 @@ describe('Koishi + real SQLite', () => {
     await h.client.receive('绑定面板')
     expect(spy).not.toHaveBeenCalled()
     const response = await h.client.receive('莱万汀面板')
+    expect(response[0]).toBe(defaults.commandReply)
+    expect(response.filter(reply => reply === defaults.commandReply)).toHaveLength(1)
     expect(spy).toHaveBeenCalledOnce()
     expect(response.join('\n')).toContain('莱万汀')
+  })
+  it.each(['endfield', 'endfield.stamina', 'endfield stamina', '/理智'])('acknowledges %s before returning its result', async command => {
+    vi.spyOn(h.service, 'execute').mockResolvedValue('处理完成。')
+    expect(await h.client.receive(command)).toEqual([defaults.commandReply, '处理完成。'])
+  })
+  it('sends the configured reply as plain text before executing or rendering', async () => {
+    h.service.config.commandReply = '收到 <请稍候> & 正在处理'
+    let release!: () => void
+    const send = vi.fn((_content: unknown) => new Promise<string[]>(resolve => { release = () => resolve(['ack']) }))
+    const session = { send } as unknown as ReturnType<typeof h.session>
+    const execute = vi.spyOn(h.service, 'execute').mockResolvedValue({ template: 'help/help', data: {}, text: '处理完成。' })
+    const render = vi.spyOn(h.service.renderer, 'render').mockResolvedValue(Buffer.from('png'))
+    const result = h.service.safe('help', session)
+    expect(send).toHaveBeenCalledOnce()
+    expect(String(send.mock.calls[0][0])).toBe('收到 &lt;请稍候&gt; &amp; 正在处理')
+    expect(execute).not.toHaveBeenCalled()
+    expect(render).not.toHaveBeenCalled()
+    release()
+    expect(await result).toContain('<img')
+    expect(execute).toHaveBeenCalledOnce()
+    expect(render).toHaveBeenCalledOnce()
+  })
+  it.each(['', '   '])('allows disabling the initial reply with %j', async commandReply => {
+    h.service.config.commandReply = commandReply
+    vi.spyOn(h.service, 'execute').mockResolvedValue('处理完成。')
+    expect(await h.client.receive('理智')).toEqual(['处理完成。'])
+  })
+  it('returns execution errors after the initial reply', async () => {
+    vi.spyOn(h.service, 'execute').mockRejectedValue(new Error('后端暂时不可用'))
+    expect(await h.client.receive('理智')).toEqual([defaults.commandReply, '后端暂时不可用'])
+  })
+  it('does not acknowledge unrelated messages or unmatched panel shortcuts', async () => {
+    for (const message of ['你好', '绑定面板', '不存在的干员面板']) {
+      expect(await h.client.receive(message)).toEqual([])
+    }
   })
   it('separates multi-provider, server, user and platform bindings and repairs primary after removal', async () => {
     const b2 = { ...binding, id: key('second'), serverId: 2, roleId: 'other-role', token: 'second-token', backendId: 'b2' }

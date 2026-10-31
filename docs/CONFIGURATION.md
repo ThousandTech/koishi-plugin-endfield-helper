@@ -14,6 +14,7 @@ Koishi 宿主需启用 Puppeteer 插件、它所需的 HTTP 服务和浏览器�
 | `backendUrl` | `https://end-api.shallow.ink` | 协议终端 API 地址 |
 | `authFrontendUrl` | `https://end.shallow.ink` | 网页授权入口 |
 | `authClientName` | `终末地机器人` | 授权申请显示名称 |
+| `commandReply` | `收到，正在处理，请稍候。` | 命令开始执行时先发送的文字回复，在查询、同步和图片渲染前发送；设为空字符串或纯空白可关闭 |
 | `operatorListBg` | `random` | 干员列表背景：`random`、`bg1.png`、`bg2.png` |
 | `renderTimeout` | 30000 ms | 每张图片渲染总时限，包含排队和素材加载 |
 | `renderConcurrency` | 2 | 插件同时占用的渲染页面数，允许 1-8 |

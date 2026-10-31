@@ -35,6 +35,8 @@ npm run test:render
 
 在 Koishi 插件配置中填写 `apiKey`。默认协议后端为 `https://end-api.shallow.ink`，授权前端为 `https://end.shallow.ink`。SQLite、Puppeteer 和 OneBot 适配器的配置由 Koishi 宿主管理。字段默认值、单位和任务行为见 [配置及行为](docs/CONFIGURATION.md)。
 
+收到命令后默认先回复「收到，正在处理，请稍候。」，再发送处理结果。可在插件配置的 `commandReply` 中修改回复文本，留空可关闭。
+
 首次安装后用户需重新网页授权或扫码绑定。密码和验证码只用于本次私聊流程，不写入数据库或插件日志。国际服密码消息仍保留在聊天平台历史中，用户需要按提示自行撤回。手机绑定入口保留；后端未提供支持时会明确报错。
 
 ## 命令
