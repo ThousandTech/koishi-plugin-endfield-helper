@@ -25,16 +25,46 @@ export function panelStats(raw: Data): Data {
   }
   return processedStats(o(raw.processed))
 }
+function displayText(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+  const item = o(value)
+  for (const key of ['name', 'name_cn', 'nameCn', 'zh_CN', 'zh-CN', 'zh', 'cn', 'value', 'text', 'label', 'description', 'desc', 'displayName', 'display_name', 'url', 'src', 'raw_name']) {
+    const text = displayText(item[key])
+    if (text) return text
+  }
+  return ''
+}
+const firstText = (...values: unknown[]) => values.map(displayText).find(Boolean) || ''
+const displayNumber = (value: unknown, fallback = 0) => n(o(value).value ?? value, fallback)
+function formatEffect(effect: unknown, params: unknown): string {
+  const values = o(params)
+  return displayText(effect).replace(/\{([a-zA-Z0-9_]+)(?::(0(?:\.0+)?%?))?\}/g, (token, key: string, format?: string) => {
+    const value = values[key]
+    if (value == null) return token
+    const text = displayText(value)
+    if (!format) return text
+    const spec = /^0(?:\.(0+))?(%)?$/.exec(format)
+    const number = Number(text)
+    if (!spec || !Number.isFinite(number)) return text
+    const precision = spec[1]?.length ?? 0
+    return `${(spec[2] ? number * 100 : number).toFixed(precision)}${spec[2] ? '%' : ''}`
+  }).replace(/<@[^>]+>|<\/>/g, '')
+}
 function equipment(raw: Data | undefined): Data | null {
   if (!raw) return null
   const e = raw.equipData ?? raw.weaponData ?? raw.tacticalItemData ?? raw
-  if (!e.name) return null
+  const name = displayText(e.name)
+  if (!name) return null
   const gemRaw = raw.gem ?? e.gem, gemData = gemRaw?.gemData ?? gemRaw
   const r = rarity(e.rarity), gRarity = rarity(gemData?.rarity ?? s(gemData?.templateId).match(/\d+$/)?.[0])
-  return { name: e.name, iconUrl: e.iconUrl || '', level: o(raw.level).value ?? raw.level ?? e.level ?? 1, stars: Array.from({ length: r }, (_, i) => i + 1),
-    suitName: (raw.equipSuitData ?? raw.suit ?? e.equipSuitData ?? e.suit)?.name || '', suitCount: 1, breakthroughLevel: raw.breakthroughLevel, refineLevel: raw.refineLevel == null ? null : n(raw.refineLevel) + 1,
-    passiveSkills: array(e.skills).map(x => x.value).filter(Boolean),
-    gem: gemData?.name ? { name: gemData.name, icon: gemData.iconUrl || gemData.icon, rarity: gRarity, stars: Array.from({ length: gRarity }, (_, i) => i + 1), level: gemRaw.level, gemSkills: array(gemData.skills).map(x => x.value).filter(Boolean) } : null }
+  const gemName = displayText(gemData?.name)
+  return { name, iconUrl: firstText(e.iconUrl, e.icon), level: displayNumber(raw.level ?? e.level, 1), stars: Array.from({ length: r }, (_, i) => i + 1),
+    suitName: firstText(raw.equipSuitData, raw.suit, e.equipSuitData, e.suit), suitCount: 1,
+    breakthroughLevel: raw.breakthroughLevel == null ? null : displayNumber(raw.breakthroughLevel), refineLevel: raw.refineLevel == null ? null : displayNumber(raw.refineLevel) + 1,
+    passiveSkills: array(e.skills).map(x => firstText(x?.value, x?.name, x)).filter(Boolean),
+    gem: gemName ? { name: gemName, icon: firstText(gemData.iconUrl, gemData.icon), rarity: gRarity, stars: Array.from({ length: gRarity }, (_, i) => i + 1), level: displayNumber(gemRaw.level, 1), gemSkills: array(gemData.skills).map(x => firstText(x?.value, x?.name, x)).filter(Boolean) } : null }
 }
 export function operatorView(b: Binding, full: Data, matched: Data, stats: Data): View {
   const detail = detailOf(full), char = o(detail.charData), level = n(detail.level, 1), potential = Math.max(0, Math.min(5, n(detail.potentialLevel))), r = rarity(char.rarity)
@@ -50,7 +80,7 @@ export function operatorView(b: Binding, full: Data, matched: Data, stats: Data)
     illustrationUrl: char.illustrationUrl || char.fullAvatarUrl || matched.illustrationUrl || matched.fullAvatarUrl || '',
     ...user(b), profession: label(char.profession), property: label(char.property), weaponTypeName: label(char.weaponType),
     tagsList: array<any>(char.tags).map(t => typeof t === 'string' ? t : t.name).filter(Boolean), panelStats: stats,
-    tacticalItem: tactical?.name ? { name: tactical.name, iconUrl: tactical.iconUrl, activeEffect: tactical.activeEffect } : null }
+    tacticalItem: displayText(tactical?.name) ? { name: displayText(tactical.name), iconUrl: firstText(tactical.iconUrl, tactical.icon), activeEffect: formatEffect(tactical.activeEffect, tactical.activeEffectParams) } : null }
   return { template: 'operator/operator', data, text: `【${data.name}】Lv.${level} 潜能 ${potential}\n${Object.entries(stats.summary ?? {}).map(([k, v]) => `${k}: ${v || '—'}`).join('\n')}\n${stats.hint || ''}\n武器：${equips.weapon?.name || '无'}\n技能：${skills.filter(x => !(x as any).empty).map(x => `${x.name} Lv.${x.level}`).join(' / ')}` }
 }
 export class Panels {

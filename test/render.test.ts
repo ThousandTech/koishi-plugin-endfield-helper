@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it, afterAll } from 'vitest'
 import { harness } from './harness'
 import { templates, richText } from '../src/render'
 import { validateAssetUrl } from '../src/assets'
+import { operatorView } from '../src/panel'
+import { binding, character, fullChar } from './fixtures'
 import type { View } from '../src/types'
 const cases: [string, string, any?][] = [
   ['achievement/achievement', 'achievements'], ['announcement/detail', 'announcement-latest'], ['announcement/list', 'announcements'], ['area/area', 'area'], ['area/spaceship', 'spaceship'], ['calendar/calendar', 'calendar'],
@@ -25,6 +27,33 @@ describe('committed Nunjucks templates and material rules', () => {
     expect(result.data.pageWidth).toBe(1916)
     expect(html).toContain('grid-template-columns: repeat(6, 300px)')
     expect(html).toContain('--tri1-color: #FF623D')
+  })
+  it('renders structured equipment labels as text instead of object strings', async () => {
+    const full: any = structuredClone(fullChar)
+    const detail = full.detail
+    detail.weapon.weaponData.name = { value: { name: '熔铸之刃' } }
+    detail.weapon.weaponData.skills[0].value = { text: '攻击力提升' }
+    detail.weapon.gem.gemData.name = { name_cn: '力量基质' }
+    detail.weapon.gem.gemData.skills[0].value = { value: '力量 +20' }
+    detail.bodyEquip.equipData.name = { value: '重工护甲' }
+    detail.bodyEquip.equipData.suit = { name: { value: '重工套装' } }
+    detail.armEquip = { level: 70, equipData: { name: { name: '合金护手' }, iconUrl: character.avatarSqUrl, rarity: { value: 5 }, equipSuitData: { name_cn: '重工套装' } } }
+    detail.firstAccessory = { level: 60, equipData: { name: { text: '精密配件' }, iconUrl: character.avatarSqUrl, rarity: { value: 4 } } }
+    detail.secondAccessory = { level: 60, equipData: { name: { value: '备用配件' }, iconUrl: character.avatarSqUrl, rarity: { value: 4 } } }
+    detail.tacticalItem = { tacticalItemData: {
+      name: { value: '战术无人机' }, iconUrl: character.avatarSqUrl,
+      activeEffect: '使用后，立刻回复<@ba.vup>{value2:0%}</>最大生命值，再回复<@ba.vup>{value:0}</>点生命值。',
+      activeEffectParams: { value: '1480', value2: '0.2' },
+    } }
+
+    const view = operatorView(binding, full, character, { summary: {} })
+    const html = h.service.renderer.compile(view)
+    expect(html).not.toContain('[object Object]')
+    expect(html).not.toContain('ba.vup')
+    expect(html).not.toContain('{value2:0%}')
+    for (const label of ['熔铸之刃', '攻击力提升', '力量基质', '力量 +20', '重工护甲', '重工套装', '合金护手', '精密配件', '备用配件', '战术无人机', '使用后，立刻回复20%最大生命值，再回复1480点生命值。']) {
+      expect(html).toContain(label)
+    }
   })
   it('inlines local material paths containing spaces and never exposes file URLs', async () => {
     const result = await h.service.execute('operators', h.session()) as View
