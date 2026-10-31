@@ -112,9 +112,16 @@ export class Endfield {
     ])
     const icons: Record<string, string> = {}
     for (const ch of array(note?.chars)) if (ch.name && ch.avatarSqUrl) icons[ch.name] = ch.avatarSqUrl
-    // Wiki resource icons extend owned characters, including weapons.
-    const catalogue = await this.client.optional(this.client.get(c, '/api/endfield/search/chars'))
+    const [catalogue, weaponCatalogue] = await Promise.all([
+      this.client.optional(this.client.get(c, '/api/endfield/search/chars')),
+      this.client.optional(this.client.get(c, '/api/endfield/search/weapons')),
+    ])
     for (const ch of array(Array.isArray(catalogue) ? catalogue : catalogue?.chars ?? catalogue?.list)) if (ch.name && (ch.avatarSqUrl || ch.icon)) icons[ch.name] = ch.avatarSqUrl || ch.icon
+    for (const weapon of array(Array.isArray(weaponCatalogue) ? weaponCatalogue : weaponCatalogue?.weapons ?? weaponCatalogue?.list)) {
+      const name = s(weapon.name || weapon.name_cn || weapon.weapon_name || weapon.weaponName || weapon.item_name)
+      const icon = s(weapon.icon || weapon.iconUrl || weapon.icon_url || weapon.avatarSqUrl)
+      if (name && icon) icons[name] = icon
+    }
     return analysisView(b, Object.fromEntries(pages), stats || {}, info, icons, this.config.timezone)
   }
   async execute(name: string, session: Session, arg?: any): Promise<string | View> {

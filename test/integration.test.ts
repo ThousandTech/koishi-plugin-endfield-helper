@@ -100,4 +100,9 @@ describe('Koishi + real SQLite', () => {
     expect(full.searchParams.get('roleId')).toBe('12345')
     expect(urls.some(u => u.pathname.endsWith('/template-17'))).toBe(true)
   })
+  it('loads weapon icons from the weapon catalogue for gacha analysis', async () => {
+    const view = await h.service.execute('analysis', h.session()) as any
+    const weaponPool = view.data.weaponPools.find((pool: any) => pool.poolName === '武库')
+    expect(weaponPool.images[0]).toMatchObject({ name: '熔铸之刃', url: expect.stringContaining('help/img/icon.png') })
+  })
 })

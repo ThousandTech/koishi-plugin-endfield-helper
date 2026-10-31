@@ -5,6 +5,7 @@ export const now = Date.parse('2026-10-29T08:00:00Z')
 export const image = localAsset('help/img/icon.png')
 export const binding: Binding = { id: key('mock', '1001', 'skland', 1, '12345'), platform: 'mock', userId: '1001', botId: '514', provider: 'skland', serverId: 1, roleId: '12345', backendId: 'binding-1', token: 'fixture-token-not-real', nickname: '测试管理员', serverName: '官服', primary: true, createdAt: now }
 export const character: Data = { id: 'instance-17', name: '莱万汀', template_id: 'template-17', level: 80, rarity: 6, avatarSqUrl: image, avatarRtUrl: image, illustrationUrl: image }
+export const weaponResource: Data = { name: '熔铸之刃', icon: image }
 export const note: Data = { base: { name: binding.nickname, roleId: binding.roleId, level: 60, worldLevel: 6, charNum: 18, weaponNum: 32, docNum: 45, avatarUrl: image, createTime: now / 1000 - 86400 * 100, mainMission: { description: '奔赴下一片大地' } }, chars: [character], achieve: { count: 2, achieveMedals: [{ level: 3, isPlated: true, obtainTs: now / 1000, achievementData: { name: '协议开拓者', initIcon: image, platedIcon: image, initLevel: 3, canCertify: true } }] }, bpSystem: { curLevel: 20, maxLevel: 60 } }
 export const stamina = { stamina: { current: 120, max: 240, recover: 360 }, dailyMission: { activation: 80, maxActivation: 100 }, weeklyMission: { current: 3, total: 10 } }
 export const card = { detail: { ...note, chars: [{ ...character, evolvePhase: 3, potentialLevel: 2, charData: { ...character, rarity: { value: 6 }, profession: { value: '近卫' }, property: { value: '灼热' } } }], crisisContract: [{ id: 'contract-1', status: { name: '灰烬行动', startAtTs: now / 1000 - 1000, endAtTs: now / 1000 + 86400 } }] } }
@@ -21,8 +22,9 @@ export const records: GachaRecord[] = [
   { seq_id: '3', pool_type: 'limited', pool_name: '热烈色彩', rarity: 6, char_name: '莱万汀', gacha_ts: now / 1000 - 2 },
   { seq_id: '4', pool_type: 'limited', pool_name: '热烈色彩', rarity: 6, char_name: '莱万汀', is_free: true, gacha_ts: now / 1000 - 1 },
   { seq_id: '5', pool_type: 'joint', pool_name: '联合行动', rarity: 6, char_name: '洁尔佩塔', gacha_ts: now / 1000 },
+  { seq_id: '6', pool_type: 'weapon', pool_name: '武库', rarity: 6, item_name: '熔铸之刃', gacha_ts: now / 1000 + 1 },
 ]
-export const stats = { stats: { total_count: 5, star6_count: 3, star5_count: 0, star4_count: 2 } }
+export const stats = { stats: { total_count: 6, star6_count: 4, star5_count: 0, star4_count: 2 } }
 export const globalStats = { stats: { total_pulls: 10000, total_users: 500, star6_total: 200, avg_pity: 50, current_pool: { pool_name: '热烈色彩', up_char_name: '莱万汀' }, by_type: { limited: { total: 6000, star6: 130, star5: 870, star4: 5000, avg_pity: 46.2, distribution: [{ range: '1-10', count: 3 }, { range: '71-80', count: 40 }] } }, pool_periods: [{ pool_name: '热烈色彩', up_char_names: ['莱万汀'], star6_count: 130, up_count: 85 }], ranking: { limited: { six_star: [{ char_name: '莱万汀', count: 85, percent: 65.4 }] } } }, last_update: now / 1000 }
 export const crisis = { status: { name: '灰烬行动', highest: 24, challengeCount: 8, weeklyMission: { count: 2, total: 3 }, indicatorMission: { count: 8, total: 10 }, stageMission: { count: 1, total: 2 }, startAtTs: now / 1000 - 86400, endAtTs: now / 1000 + 86400 * 14 }, indicators: [{ id: 'risk1', name: '敌方强化', desc: '敌方生命提升 {hp:0%}', descParams: { hp: .3 }, score: 2, type: 1, unlocked: true }, { id: 'risk2', name: '行动限制', desc: '我方攻击降低 20%', score: 3, type: 2, unlocked: false }], dungeon: { name: '灰烬地带', desc: '固定测试地图', recommendLevel: 80, feature: ['高温地形', '连续作战'] }, history: { records: [{ score: 24, ts: now / 1000, passTs: 123, isPass: true, chars: [{ name: '莱万汀', avatarUrl: image, level: 80, potentialLevel: 2 }] }] } }
 
@@ -36,6 +38,7 @@ export function mockTransport(onRequest?: (url: URL, init: RequestInit) => void)
     else if (path === '/api/endfield/card/detail') data = card
     else if (path === '/api/endfield/card/char') data = fullChar
     else if (path === '/api/endfield/search/chars') data = { chars: [character] }
+    else if (path === '/api/endfield/search/weapons') data = { weapons: [weaponResource] }
     else if (path === '/api/panel/chars') data = { synced_chars: [{ template_id: 'template-17', name_cn: '莱万汀' }], total: 1, game_role_id: binding.roleId }
     else if (path.startsWith('/api/panel/char/')) data = { processed }
     else if (path === '/api/friend/detail') data = { role_profile: { role_id: binding.roleId, char_data: [{ template: { id: 'template-17', name_cn: '莱万汀' } }] } }
