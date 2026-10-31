@@ -60,8 +60,14 @@ export function achievementView(b: Binding, raw: Data, note: Data, tz: string): 
 export function spaceshipView(b: Binding, raw: Data, note: Data): View {
   const chars = array(note.chars); const nameMap = o(raw.charNameMap)
   const rooms = array(raw.rooms).map((r, i) => ({ roomName: r.roomName || r.id || '未知房间', level: r.level ?? 1, bgIndex: i % 3 + 1,
-    chars: array(r.chars).map(c => { const found = chars.find(item => item.id === c.charId || item.name === nameMap[c.charId]); return { name: nameMap[c.charId] || found?.name || c.name || '未知', avatar: c.avatarUrl || found?.avatarSqUrl,
-      moodDisplay: c.moodDisplay || `${c.moodPercent ?? 0}/100`, trustLevelName: c.trustLevelName || '', trustPercent: c.trustPercent ?? 0, trustDisplay: c.trustDisplay || `${c.trustPercent ?? 0}%` } }) }))
+    chars: array(r.chars).map(c => {
+      const found = chars.find(item => item.id === c.charId || item.name === nameMap[c.charId])
+        || chars.find(item => c.charId && (item.templateId === c.charId || item.template_id === c.charId))
+        // Room IDs can be template IDs while note IDs are hashes; both share the same portrait URL.
+        || chars.find(item => c.avatarUrl && item.avatarSqUrl === c.avatarUrl)
+      return { name: nameMap[c.charId] || found?.name || c.name || '未知', avatar: c.avatarUrl || found?.avatarSqUrl,
+        moodDisplay: c.moodDisplay || `${c.moodPercent ?? 0}/100`, trustLevelName: c.trustLevelName || '', trustPercent: c.trustPercent ?? 0, trustDisplay: c.trustDisplay || `${c.trustPercent ?? 0}%` }
+    }) }))
   return { template: 'area/spaceship', data: { title: '帝江号建设汇报', ...user(b, note), roomCount: rooms.length, rooms }, text: `帝江号建设\n${rooms.map(r => `${r.roomName} Lv.${r.level}\n${r.chars.map(c => `${c.name} 心情 ${c.moodDisplay} 信赖 ${c.trustDisplay}`).join(' / ')}`).join('\n') || '暂无房间数据。'}` }
 }
 export function areaView(b: Binding, raw: Data, note: Data): View {
