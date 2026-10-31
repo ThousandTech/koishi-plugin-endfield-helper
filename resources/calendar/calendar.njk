@@ -71,12 +71,6 @@
           {% set bar_style = ['theme-red', 'theme-yellow', 'theme-dark'][loop.index0 % 3] %}
 
           <div class="gantt-bar {{ bar_style }}">
-            <!-- Left Decoration -->
-            <div class="bar-left-dec">
-              <div class="dec-icon"></div>
-              <span>{{ act.desc }}</span>
-            </div>
-
             <!-- Cover Image Container -->
             <div class="bar-cover-container">
               {% if act.cover %}

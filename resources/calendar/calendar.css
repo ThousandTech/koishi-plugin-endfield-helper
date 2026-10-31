@@ -206,7 +206,7 @@ body {
 
 .gantt-row {
   position: relative;
-  height: 80px;
+  height: 144px;
   margin-bottom: 10px;
   background: repeating-linear-gradient(-45deg,
       #f5f5f5,
@@ -230,8 +230,7 @@ body {
   min-width: 150px; /* Reduced min-width to prevent overflow in narrow slots */
   overflow: hidden;
   display: flex;
-  justify-content: flex-end;
-  /* Text to the right */
+  justify-content: flex-start;
   align-items: center;
   padding: 0 30px;
   transition: transform 0.2s ease;
@@ -242,8 +241,8 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  max-width: 700px;
+  width: 144px;
+  max-width: 144px;
   height: 100%;
   z-index: 1;
   -webkit-mask-image: linear-gradient(to right, black 60%, transparent 100%);
@@ -330,11 +329,12 @@ body {
 .bar-content {
   position: relative;
   z-index: 10;
+  margin-left: 124px;
   color: #fff;
-  text-align: right;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .bar-bracket {
