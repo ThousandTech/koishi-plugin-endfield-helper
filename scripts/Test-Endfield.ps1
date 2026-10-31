@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('check','unit','render','mock','live')][string]$Mode = 'check',
+  [ValidateSet('check','unit','render','mock','live','live-sync-panel')][string]$Mode = 'check',
   [string]$Command = '理智',
   [string]$Output = ''
 )
@@ -18,6 +18,10 @@ try {
     'live' {
       $cliArgs = @('run','cli','--','--live','--command',$Command)
       if ($Output) { $cliArgs += @('--render',$Output) }
+      & npm @cliArgs
+    }
+    'live-sync-panel' {
+      $cliArgs = @('run','cli','--','--live','--sync-panel')
       & npm @cliArgs
     }
   }

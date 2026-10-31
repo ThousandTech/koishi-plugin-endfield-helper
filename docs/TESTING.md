@@ -36,6 +36,17 @@ $env:END_PROVIDER = 'skland'
 Remove-Item Env:END_API_KEY, Env:END_FRAMEWORK_TOKEN, Env:END_ROLE_ID, Env:END_USER_ID, Env:END_BOT_ID, Env:END_SERVER_ID, Env:END_PROVIDER -ErrorAction SilentlyContinue
 ```
 
+## 真实面板同步调试
+
+面板同步会向后端提交写操作，并轮询最多 90 秒。CLI 默认从插件目录的 `.env` 读取 `apiKey`、`token`、`roleId`、`userId`、`botId`、`platform`、`provider`、`serverId` 和可选的 `backendUrl`；同名 `END_*` 环境变量优先。`.env` 不会被打印或修改。同步成功后会输出后端同步结果，以及缓存/好友展示角色名单。请先把要验证的干员放到游戏个人主页展示位：
+
+```powershell
+cd D:\code\endfield\koishi-plugin-endfield
+.\scripts\Test-Endfield.ps1 -Mode live-sync-panel
+```
+
+也可以直接运行 `npm run cli -- --live --sync-panel`。该模式只触发面板同步，不发送消息、不更改宿主绑定数据库。
+
 ## 自动化覆盖
 
 - `client.test.ts`：协议路径、大小写参数、每请求调用者隔离、响应包装、认证与分页。

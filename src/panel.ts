@@ -59,7 +59,8 @@ export class Panels {
     const c = callerFor(b)
     const [cached, friend] = await Promise.all([
       this.client.pages(c, '/api/panel/chars', 'synced_chars', { page_size: 50 }),
-      this.client.optional(this.client.get(c, '/api/friend/detail', { role_id: b.roleId })),
+      // Let the backend resolve the friend role ID from the token; it differs from the game account role ID.
+      this.client.optional(this.client.get(c, '/api/friend/detail')),
     ])
     return { cached, friend: showcase(friend) }
   }
@@ -77,17 +78,17 @@ export class Panels {
     const id = templateId(matched, cachedHit ?? {}, friendHit ?? {})
     const unsynced = '数据未同步，请发送「同步面板」，并将干员放到主页展示。'
     let stats: Data = { summary: {}, hint: unsynced }
-    let computeError = false
+    let computeError = ''
     if (id) {
       const cached = await this.client.optional(this.client.get(c, `/api/panel/char/${encodeURIComponent(id)}`))
-      if (cached) { stats = panelStats(cached); computeError = !!cached.compute_error }
+      if (cached) { stats = panelStats(cached); computeError = s(cached.compute_error) }
       if (!stats.summary?.hp) {
         const friendId = templateId(friendHit ?? {}) || id
         const result = await this.client.optional(this.client.get(c, '/api/friend/char', { role_id: available.friend.roleId || b.roleId, template_id: friendId, char_id: friendId }))
-        if (result) { const fallback = panelStats(result); if (fallback.summary?.hp) stats = fallback; computeError ||= !!result.compute_error }
+        if (result) { const fallback = panelStats(result); if (fallback.summary?.hp) stats = fallback; computeError ||= s(result.compute_error) }
       }
     }
-    if (!stats.summary?.hp) stats.hint = computeError ? '面板属性计算异常，后端无法计算此干员属性，请等待修复。' : id && !friendHit ? '未找到好友展示角色，请将干员放到主页展示后同步。' : unsynced
+    if (!stats.summary?.hp) stats.hint = /panel runtime tables missing/i.test(computeError) ? '后端缺少面板属性计算资源表，已获取展示数据但暂时无法计算属性。' : computeError ? '面板属性计算异常，后端无法计算此干员属性，请等待修复。' : id && !friendHit ? '未找到好友展示角色，请将干员放到主页展示后同步。' : unsynced
     if (!available.cached.complete) stats.hint = `${stats.hint || ''} 同步缓存列表不完整。`.trim()
     const view = operatorView(b, full, matched, stats)
     Object.assign(view.data, user(b, note))
