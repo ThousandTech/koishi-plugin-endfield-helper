@@ -36,6 +36,12 @@ describe('material fetch boundaries', () => {
     opts.lookup('static.skland.com', {}, callback)
     expect(callback).toHaveBeenCalledWith(null, '93.184.216.34', 4)
   })
+  it('accepts a WebP signature when the asset host sends a generic content type', async () => {
+    const webp = Buffer.from('524946460000000057454250', 'hex')
+    reply({ 'content-type': 'application/octet-stream' }, 200, webp.toString('binary'))
+    expect(await assets().get('https://bbs.hycdn.cn/asset/sticker/test.webp'))
+      .toBe(`data:image/webp;base64,${webp.toString('base64')}`)
+  })
   it('allows the Endfield image host returned by the game API', async () => {
     await expect(validateAssetUrl('https://bbs.hycdn.cn/image/test.png')).resolves.toMatchObject({ hostname: 'bbs.hycdn.cn' })
   })
