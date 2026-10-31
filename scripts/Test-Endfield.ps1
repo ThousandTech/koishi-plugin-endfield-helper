@@ -1,6 +1,6 @@
 param(
   [ValidateSet('check','unit','render','mock','live','live-sync-panel')][string]$Mode = 'check',
-  [string]$Command = '理智',
+  [string[]]$Command = @('理智'),
   [string]$Output = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -11,12 +11,14 @@ try {
     'unit' { & npm test }
     'render' { & npm run test:render }
     'mock' {
-      $cliArgs = @('run','cli','--','--mock','--command',$Command)
+      $cliArgs = @('run','cli','--','--mock')
+      foreach ($item in $Command) { $cliArgs += @('--command',$item) }
       if ($Output) { $cliArgs += @('--render',$Output) }
       & npm @cliArgs
     }
     'live' {
-      $cliArgs = @('run','cli','--','--live','--command',$Command)
+      $cliArgs = @('run','cli','--','--live')
+      foreach ($item in $Command) { $cliArgs += @('--command',$item) }
       if ($Output) { $cliArgs += @('--render',$Output) }
       & npm @cliArgs
     }

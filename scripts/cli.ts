@@ -2,7 +2,7 @@ import { App, h, type Session } from 'koishi'
 import SQLite from '@koishijs/plugin-database-sqlite'
 import { parseArgs, parseEnv } from 'node:util'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { resolve, dirname } from 'node:path'
+import { resolve, dirname, parse, join } from 'node:path'
 import { HTTP as Http } from '@koishijs/plugin-http'
 import Puppeteer from 'koishi-plugin-puppeteer'
 import { Endfield } from '../src'
@@ -30,22 +30,27 @@ async function main() {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
   const { values } = parseArgs({ options: {
-    command: { type: 'string', short: 'c', default: 'zmd' }, live: { type: 'boolean', default: false }, mock: { type: 'boolean', default: false }, 'sync-panel': { type: 'boolean', default: false },
+    command: { type: 'string', short: 'c', multiple: true, default: ['zmd'] }, live: { type: 'boolean', default: false }, mock: { type: 'boolean', default: false }, 'sync-panel': { type: 'boolean', default: false },
     render: { type: 'string' }, platform: { type: 'string', default: process.env.END_PLATFORM || 'onebot' }, user: { type: 'string', default: process.env.END_USER_ID || '' }, bot: { type: 'string', default: process.env.END_BOT_ID || '' },
     help: { type: 'boolean', short: 'h' },
   } })
-  if (values.help) { console.log('PowerShell: npm run cli -- --mock --command "理智"\nLive read-only: .env credentials or END_API_KEY, END_FRAMEWORK_TOKEN, END_ROLE_ID, END_USER_ID, END_BOT_ID; --live --command "理智"\nLive panel sync: npm run cli -- --live --sync-panel\nImage: --render artifacts/result.png\n' + helpText()); return }
+  if (values.help) { console.log('PowerShell: npm run cli -- --mock --command "理智"\nSame session: npm run cli -- --mock --command "公告" --command "公告 2"\nLive read-only: .env credentials or END_API_KEY, END_FRAMEWORK_TOKEN, END_ROLE_ID, END_USER_ID, END_BOT_ID; --live --command "理智"\nLive panel sync: npm run cli -- --live --sync-panel\nImage: --render artifacts/result.png (multiple commands: result-1.png, result-2.png, ...)\n' + helpText()); return }
   if (values.live && values.mock) throw Error('--live 与 --mock 不能同时设置')
   if (values['sync-panel'] && !values.live) throw Error('--sync-panel 需要同时指定 --live')
   if (values['sync-panel'] && values.mock) throw Error('--sync-panel 不能用于 mock 模式')
-  const live = values.live, content = values['sync-panel'] ? '同步面板' : values.command!.trim().replace(/^\//, '').replace(/^endfield(?:\.|\s+)(?=\S)/, '')
-  const head = content.split(/\s+/)[0], argument = content.slice(content.search(/\s/) + 1).trim()
-  let selected = commands.find(c => c.name === head || c.alias.includes(head))
-  let arg: string | number | undefined = content.includes(' ') ? argument : undefined
-  if (values['sync-panel']) selected = commands.find(c => c.name === 'panel-sync')
-  else if (!selected && /面板$/.test(content)) { selected = commands.find(c => c.name === 'panel'); arg = content.replace(/面板$/, '') }
-  if (!selected) throw Error('未知命令，请用 --help 查看全部入口')
-  if (['login', 'qr', 'phone', 'skport'].includes(selected.name)) throw Error('CLI 不采集登录密码或验证码；登录分支可通过 npm test 验证，真实登录请在 Koishi 会话中执行。')
+  const live = values.live
+  const requests = (values['sync-panel'] ? ['同步面板'] : values.command!).map(raw => {
+    const content = raw.trim().replace(/^\//, '').replace(/^endfield(?:\.|\s+)(?=\S)/, '')
+    const head = content.split(/\s+/)[0], argument = content.slice(content.search(/\s/) + 1).trim()
+    let selected = commands.find(c => c.name === head || c.alias.includes(head))
+    let arg: string | number | undefined = /\s/.test(content) ? argument : undefined
+    if (!selected && /面板$/.test(content)) { selected = commands.find(c => c.name === 'panel'); arg = content.replace(/面板$/, '') }
+    if (!selected) throw Error('未知命令，请用 --help 查看全部入口')
+    if (['login', 'qr', 'phone', 'skport'].includes(selected.name)) throw Error('CLI 不采集登录密码或验证码；登录分支可通过 npm test 验证，真实登录请在 Koishi 会话中执行。')
+    if (selected.args.includes('posint') && arg !== undefined) { arg = Number(arg); if (!Number.isInteger(arg) || arg < 1) throw Error('序号/页码必须是正整数') }
+    if (['unbind', 'primary'].includes(selected.name) && live) throw Error('绑定变更请在 Koishi 会话中执行。CLI 临时数据库不修改宿主绑定。')
+    return { content, selected, arg }
+  })
   if (live && (!process.env.END_API_KEY || !values.user || !values.bot)) throw Error('真实请求需要 END_API_KEY、END_USER_ID、END_BOT_ID（也可用 --user/--bot）。')
   const app = new App()
   app.plugin(SQLite, { path: ':memory:' })
@@ -68,8 +73,6 @@ async function main() {
       liveBinding = b
       await service.store.save(b)
     }
-    if (selected.args.includes('posint') && arg !== undefined) { arg = Number(arg); if (!Number.isInteger(arg) || arg < 1) throw Error('序号/页码必须是正整数') }
-    if (['unbind', 'primary'].includes(selected.name) && live) throw Error('绑定变更请在 Koishi 会话中执行。CLI 临时数据库不修改宿主绑定。')
     if (values['sync-panel']) {
       if (!liveBinding) throw Error('真实面板同步需要 END_FRAMEWORK_TOKEN 和 END_ROLE_ID，或在 .env 中配置 token 与 roleId。')
       const caller = callerFor(liveBinding)
@@ -103,10 +106,15 @@ async function main() {
       console.log('[真实后端同步请求；CLI绑定仅存于内存，不修改宿主数据库]')
       return
     }
-    const result = await service.execute(selected.name, session, arg)
-    if (values.render && typeof result !== 'string') {
-      const output = resolve(values.render); await mkdir(dirname(output), { recursive: true }); await writeFile(output, await service.renderer.render(result)); console.log(`Image: ${output}`)
-    } else console.log(typeof result === 'string' ? result : result.text)
+    for (const [index, request] of requests.entries()) {
+      if (requests.length > 1) console.log(`Command ${index + 1}/${requests.length}: ${request.content}`)
+      const result = await service.execute(request.selected.name, session, request.arg)
+      if (values.render && typeof result !== 'string') {
+        const parts = parse(values.render)
+        const output = resolve(requests.length === 1 ? values.render : join(parts.dir, parts.name + '-' + (index + 1) + parts.ext))
+        await mkdir(dirname(output), { recursive: true }); await writeFile(output, await service.renderer.render(result)); console.log(`Image: ${output}`)
+      } else console.log(typeof result === 'string' ? result : result.text)
+    }
     console.log(live ? '[真实后端请求；CLI绑定仅存于内存，不修改宿主数据库]' : '[固定样例测试；未请求真实后端]')
   } finally { if (values.render) await (app.get('canvas') as unknown as { stop(): Promise<void> } | undefined)?.stop(); await app.stop() }
 }

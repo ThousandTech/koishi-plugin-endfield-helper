@@ -32,6 +32,7 @@ export class Endfield {
   readonly panels: Panels
   readonly tasks: Tasks
   readonly logins: Logins
+  private readonly announcementLists = new Map<string, string[]>()
   constructor(readonly ctx: Context, readonly config: Config, transport: typeof fetch = fetch) {
     new Intl.DateTimeFormat('en', { timeZone: config.timezone }).format()
     for (const address of [config.backendUrl, config.authFrontendUrl]) if (!['https:', 'http:'].includes(new URL(address).protocol)) throw new Error('后端/授权前端必须为 HTTP(S) 地址')
@@ -51,7 +52,7 @@ export class Endfield {
       ctx.setInterval(() => void assets.cleanup().catch(() => {}), config.cacheCleanupInterval)
       if (config.enableTasks) this.tasks.start()
     })
-    ctx.on('dispose', async () => { this.life.close(); this.logins.close(); await this.renderer.close(); await this.tasks.close() })
+    ctx.on('dispose', async () => { this.life.close(); this.logins.close(); this.announcementLists.clear(); await this.renderer.close(); await this.tasks.close() })
   }
   async respond(result: string | View): Promise<string> {
     if (typeof result === 'string') return h.text(result).toString()
@@ -152,10 +153,28 @@ export class Endfield {
       return type === 'announcement' ? '已订阅公告，从当前时间开始推送。' : '订阅成功，跟随当前主绑定；观察到未满后，下一次满值时通知。通知发送到本会话。'
     }
     if (['announcements', 'announcement-page', 'announcement-detail', 'announcement-latest'].includes(name)) {
-      if (name === 'announcement-latest' || name === 'announcements' && arg === '最新') return announcementView(await this.client.get(c, '/api/announcements/latest'), tz)
-      if (name === 'announcement-detail' || name === 'announcements' && arg) return announcementView(await this.client.get(c, `/api/announcements/${encodeURIComponent(s(arg))}`), tz)
+      const query = s(arg).trim()
+      if (name === 'announcement-latest' || name === 'announcements' && query === '最新') return announcementView(await this.client.get(c, '/api/announcements/latest'), tz)
+      // Each user's last viewed page is frozen within this bot and conversation.
+      const scope = JSON.stringify([sessionTarget(session), c.userId])
+      if (name === 'announcement-detail' || name === 'announcements' && query) {
+        let id = query
+        if (name === 'announcements' && !Number.isNaN(Number(query))) {
+          const index = Number(query)
+          if (!Number.isSafeInteger(index) || index < 1) return '公告序号不正确，请输入列表中从 1 开始的整数；按 ID 查询请用「公告详情 <ID>」。'
+          const ids = this.announcementLists.get(scope)
+          if (!ids) return '请先在当前会话发送「公告」或「公告列表 <页码>」查看列表，再发送「公告 <本页序号>」。'
+          if (!ids.length) return '当前公告列表为空，请发送「公告」或「公告列表 <页码>」重新查看。'
+          if (index > ids.length) return `公告序号超出范围，当前列表共有 ${ids.length} 条，请输入 1～${ids.length}；按 ID 查询请用「公告详情 <ID>」。`
+          id = ids[index - 1]
+          if (!id) return '该条公告缺少 ID，请重新查看公告列表后重试。'
+        }
+        return announcementView(await this.client.get(c, `/api/announcements/${encodeURIComponent(id)}`), tz)
+      }
       const page = name === 'announcement-page' ? n(arg, 1) : 1
-      return announcementListView(await this.client.get(c, '/api/announcements', { page, page_size: 20 }), tz, page)
+      const view = announcementListView(await this.client.get(c, '/api/announcements', { page, page_size: 20 }), tz, page)
+      this.announcementLists.set(scope, array(view.data.list).map(item => s(item.id)))
+      return view
     }
     if (name === 'calendar') return calendarView(await this.client.get(c, '/api/wiki/activities'), tz)
     if (name === 'pools') {

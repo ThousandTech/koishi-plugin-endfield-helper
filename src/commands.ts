@@ -25,7 +25,7 @@ export const commands = [
   { name: 'spaceship', alias: ['帝江号建设', '帝江号'], args: '', desc: '帝江号房间、心情与信赖', group: '建设查询' },
   { name: 'area', alias: ['地区建设', '建设'], args: '', desc: '地区建设与调度券状态', group: '建设查询' },
   { name: 'calendar', alias: ['日历'], args: '', desc: '版本活动日历', group: '日常查询' },
-  { name: 'announcements', alias: ['公告'], args: '[query:string]', desc: '列表；可跟公告ID或「最新」', group: '公告与订阅' },
+  { name: 'announcements', alias: ['公告'], args: '[query:string]', desc: '列表；可跟本页序号或「最新」，按ID查询用公告详情', group: '公告与订阅' },
   { name: 'announcement-page', alias: ['公告列表'], args: '[page:posint]', desc: '分页公告列表，默认第1页', group: '公告与订阅' },
   { name: 'announcement-detail', alias: ['公告详情'], args: '<id:string>', desc: '指定 ID 的公告正文', group: '公告与订阅' },
   { name: 'announcement-latest', alias: ['公告最新', '最新公告'], args: '', desc: '最新一条公告全文', group: '公告与订阅' },

@@ -15,6 +15,16 @@ cd D:\code\endfield\koishi-plugin-endfield
 
 CLI 固定样例只有一组不含真实账号资料的 fixture；它适合验证命令分派、文本回退和单张真实截图，不模拟登录会话。自动化登录分支由 `npm test` 中的 Koishi Mock 和内存 SQLite 验证。完整的功能场景由各测试文件覆盖。
 
+每次单独运行 CLI 都会创建新的插件实例，退出时丢弃内存中的公告序号映射。因此分两次执行「公告」和「公告 10」不能共享列表。需要依赖前一条结果时，将命令一次传入同一进程，按顺序执行：
+
+```powershell
+.\scripts\Test-Endfield.ps1 -Mode live -Command '公告','公告 10' -Output 'artifacts\announcement-check.png'
+# 或直接使用 CLI：
+npm run cli -- --live --command '公告列表 2' --command '公告 10' --render artifacts/announcement-check.png
+```
+
+以上两条命令分别输出 `announcement-check-1.png`（列表）和 `announcement-check-2.png`（本页第 10 条正文）。多命令模式为图片文件追加命令位置编号；单命令仍使用原输出路径。若本页不足 10 条，则输出序号越界提示。正常 Koishi 宿主内连续聊天会共享插件实例，不需要此 CLI 多命令参数；插件重启后仍需重新查看列表。
+
 ## 可选真实只读请求
 
 CLI 的 `--live` 只运行查询命令，并在进程内创建临时绑定；它不更改 Koishi 宿主数据库，也不支持绑定增删/切换及登录。先在当前 PowerShell 进程安全设置环境变量，再运行：
@@ -51,6 +61,8 @@ cd D:\code\endfield\koishi-plugin-endfield
 
 - `client.test.ts`：协议路径、大小写参数、每请求调用者隔离、响应包装、认证与分页。
 - `integration.test.ts`：Koishi 指令路由、绑定隔离、主绑定和快捷面板查询。
+- `announcements.test.ts`：公告序号映射、分页快照、用户/会话隔离、异常提示与 ID 查询兼容。
+- `cli.test.ts`：单进程连续命令、独立进程映射重置和执行前参数检查。
 - `login.test.ts`：网页授权、扫码、取消、过期、超时、拒绝、重复流程、多角色选择、消息撤回失败和密钥不落库。
 - `domain.test.ts`：抽卡继承与免费记录、未知历史 UP、危机表达式、成就优先级和时区。
 - `tasks.test.ts`：公告分页/重试、满值边沿、主绑定切换、签到跨日/上限/重试。
