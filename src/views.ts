@@ -13,9 +13,10 @@ export const label = (value: unknown) => typeof value === 'object' ? s(o(value).
 export const rarity = (value: unknown) => Math.max(1, Math.min(6, n(o(value).value ?? value, 1)))
 export const percent = (x: unknown, max: unknown) => n(max) > 0 ? Math.max(0, Math.min(100, n(x) / n(max) * 100)) : 0
 export const user = (b: Binding, note: Data = {}) => ({ userNickname: note.base?.name || b.nickname, userUid: b.roleId, userLevel: note.base?.level ?? 0, userAvatar: note.base?.avatarUrl || '' })
-export function medals(raw: unknown, tz: string): Data[] {
+export function medals(raw: unknown, tz: string, order: 'difficulty' | 'recent' = 'difficulty'): Data[] {
   const weight: Record<string, number> = { achv_type_special: 3, achv_type_quest: 2, achv_type_growth: 1 }
   return [...array(raw)].sort((a, b) => {
+    if (order === 'recent') return n(b.obtainTs) - n(a.obtainTs)
     const key = (m: Data) => { const d = o(m.achievementData); return [Number(!!d.canCertify), weight[s(d.cate)] ?? 2, n(d.initLevel, 1), n(m.level ?? d.initLevel, 1), n(m.obtainTs)] }
     const ka = key(a), kb = key(b)
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i]
@@ -47,13 +48,13 @@ export function noteView(b: Binding, note: Data, stamina: Data, tz: string): Vie
       bpLevel: bp.curLevel ?? 0, bpMax: bp.maxLevel ?? 60, activation: daily.activation ?? '—', maxActivation: daily.maxActivation ?? 100,
       progressDailyPct: percent(daily.activation, daily.maxActivation ?? 100), progressWeeklyPct: percent(weekly.score ?? weekly.activation ?? weekly.current, weekly.maxScore ?? weekly.maxActivation ?? weekly.max ?? weekly.total ?? 10),
       progressBpPct: percent(bp.curLevel, bp.maxLevel ?? 60), weeklyScore: weekly.score ?? weekly.activation ?? weekly.current ?? 0, weeklyMax: weekly.maxScore ?? weekly.maxActivation ?? weekly.max ?? weekly.total ?? 10, teamCount: base.teamCount ?? note.teamCount },
-    achievements: medals(achieve.achieveMedals, tz).slice(0, 10), chars: array(note.chars).map(c => ({ name: c.name, level: c.level, star: rarity(c.rarity), sqUrl: c.avatarSqUrl })),
+    achievements: medals(achieve.achieveMedals, tz, 'recent').slice(0, 10), chars: array(note.chars).map(c => ({ name: c.name, level: c.level, star: rarity(c.rarity), sqUrl: c.avatarSqUrl })),
     charNum: array(note.chars).length, medalPanelBg: '', charsPanelBg: '',
   }
   return { template: 'note/note', data, text: `【${data.base.name}】UID ${data.base.roleId}\n等级 ${base.level ?? '—'} / 世界等级 ${base.worldLevel ?? '—'}\n干员 ${data.stats.charNum} / 武器 ${data.stats.weaponNum} / 成就 ${data.stats.achieveCount}\n主线：${data.base.mainMissionDesc}\n${staminaView(b, stamina, note, tz).text}` }
 }
 export function achievementView(b: Binding, raw: Data, note: Data, tz: string): View {
-  const achieve = o(raw.achieve ?? raw); const items = medals(achieve.achieveMedals, tz); const u = user(b, note)
+  const achieve = o(raw.achieve ?? raw); const items = medals(achieve.achieveMedals, tz, 'recent'); const u = user(b, note)
   return { template: 'achievement/achievement', data: { ...u, userName: u.userNickname, achieveCount: achieve.count ?? items.length, medals: items }, text: `成就总数：${achieve.count ?? items.length}\n${items.map(m => `${m.name} Lv.${m.level}${m.isPlated ? ' 镀层' : ''}`).join('\n') || '暂无成就徽章。'}` }
 }
 export function spaceshipView(b: Binding, raw: Data, note: Data): View {
