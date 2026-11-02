@@ -1,9 +1,16 @@
 {
   "name": "koishi-plugin-endfield-helper",
   "version": "1.0.0",
-  "description": "终末地协议终端：绑定、名片、面板、抽卡、建设、公告及订阅",
+  "description": "终末地协议终端助手插件：同步状态，自动签到等功能",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
+  "contributors": [
+    "Thousand <twq15524046067@126.com>"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThousandTech/koishi-plugin-endfield-helper.git"
+  },
   "license": "AGPL-3.0-only",
   "files": [
     "lib",
