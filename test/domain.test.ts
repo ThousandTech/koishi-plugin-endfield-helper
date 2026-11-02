@@ -22,6 +22,20 @@ describe('business invariants', () => {
     expect(roundEven(2.5)).toBe(2); expect(roundEven(3.5)).toBe(4)
     expect(seqCompare({ ...records[0], seq_id: '9007199254740992' }, { ...records[0], seq_id: '9007199254740993' })).toBe(-1)
   })
+  it('uses flagged pool entries for analysis while preserving explicit UP names', () => {
+    const info = upInfo({ pools: [
+      { pool_name: '限定池', pool_type: 'limited', is_current: true, up_char_names: [], star6_chars: [
+        { name: '祀', is_up: true }, { name: '祀', is_up: true }, { name: '其他角色', is_up: false },
+      ] },
+      { pool_name: '武器池', pool_type: 'weapon', star6_weapons: [{ name: '武器' }] },
+      { pool_name: '明确UP池', up_char_names: ['莱万汀'], star6_chars: [{ name: '祀', is_up: true }] },
+    ] }, [])
+    expect(info.active.limited.names).toEqual(['祀'])
+    expect(isUp('祀', '限定池', 'limited', info)).toBe(true)
+    expect(isUp('其他角色', '限定池', 'limited', info)).toBe(false)
+    expect(isUp('武器', '武器池', 'weapon', info)).toBeUndefined()
+    expect(info.byPool['明确UP池']).toEqual(['莱万汀'])
+  })
   it('keeps instance, template and account role IDs distinct', () => {
     expect(templateId({ id: 'instance' }, { template: { raw_name: 'template' } })).toBe('template')
     expect(showcase({ data: { role_profile: { role_id: 'account', char_data: [{ template: { id: 'template' } }] } } })).toEqual({ roleId: 'account', chars: [{ template: { id: 'template' } }] })

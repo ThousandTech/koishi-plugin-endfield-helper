@@ -12,7 +12,7 @@ import { Renderer } from './render'
 import { defineModels, Store } from './store'
 import { Tasks, type Send } from './tasks'
 import { contracts, crisisView, pickContract } from './crisis'
-import { analysisView, globalView, names, poolTypes, recordView, upInfo } from './gacha'
+import { analysisView, globalView, names, poolTypes, poolUpNames, recordView, upInfo } from './gacha'
 import { achievementView, announcementListView, announcementView, areaView, calendarView, formatTime, noteView, spaceshipView, staminaView } from './views'
 import { array, backendUser, callerFor, number as n, object as o, string as s, type Binding, type Caller, type Data, type GachaRecord, type Page, type SubscriptionKind, type Target, type View } from './types'
 
@@ -179,7 +179,7 @@ export class Endfield {
     if (name === 'calendar') return calendarView(await this.client.get(c, '/api/wiki/activities'), tz)
     if (name === 'pools') {
       const raw = await this.client.get(c, '/api/endfield/gacha/pool-chars', { pool_type: arg })
-      return array(raw.pools).map(p => `${p.pool_name || p.name} [${p.pool_type}]${p.is_current || p.is_active ? ' 当前' : ''}\nUP：${names(p.up_char_names || p.up_weapon_names || p.up_char_name || p.up_weapon_name || p.up_chars || p.up_weapons).join('、') || '资料未知'}`).join('\n') || '暂无卡池资料。'
+      return array(raw.pools).map(p => `${p.pool_name || p.name} [${p.pool_type}]${p.is_current || p.is_active ? ' 当前' : ''}\nUP：${poolUpNames(p).join('、') || '资料未知'}`).join('\n') || '暂无卡池资料。'
     }
     if (name === 'global') {
       const provider = s(arg).includes('国际服') ? 'skport' : '', query = s(arg).replaceAll('国际服', '').trim()

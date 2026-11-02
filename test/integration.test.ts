@@ -27,6 +27,19 @@ describe('Koishi + real SQLite', () => {
     expect(spy).toHaveBeenCalledOnce()
     expect(response.join('\n')).toContain('莱万汀')
   })
+  it('reads pool UP from flagged characters and keeps missing weapon UP unknown', async () => {
+    const get = vi.spyOn(h.service.client, 'get').mockResolvedValueOnce({ pools: [
+      { pool_name: '限定池', pool_type: 'limited', up_char_names: [], star6_chars: [
+        { char_id: 'chr_0036_jsspsi', name: '祀', rarity: 6, is_up: true },
+        { name: '非UP角色', rarity: 6, is_up: false },
+        { name: '未标记角色', rarity: 6 },
+      ] },
+      { pool_name: '武器池', pool_type: 'weapon', star6_weapons: [{ name: '武器', rarity: 6 }] },
+    ] })
+    const replies = await h.client.receive('/endfield pools limited')
+    expect(get).toHaveBeenCalledWith(expect.any(Object), '/api/endfield/gacha/pool-chars', { pool_type: 'limited' })
+    expect(replies).toEqual([defaults.commandReply, '限定池 [limited]\nUP：祀\n武器池 [weapon]\nUP：资料未知'])
+  })
   it.each(['endfield', 'endfield.stamina', 'endfield stamina', '/理智'])('acknowledges %s before returning its result', async command => {
     vi.spyOn(h.service, 'execute').mockResolvedValue('处理完成。')
     expect(await h.client.receive(command)).toEqual([defaults.commandReply, '处理完成。'])

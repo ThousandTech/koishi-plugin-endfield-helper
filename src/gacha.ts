@@ -5,14 +5,20 @@ export const poolTypes: [string, string][] = [['limited', '限定角色'], ['joi
 export function names(raw: unknown): string[] {
   return [...new Set((Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[、,，/|]/) : []).map(x => typeof x === 'string' ? x.trim() : s(x?.name || x?.name_cn)).filter(Boolean))]
 }
+export function poolUpNames(pool: Data): string[] {
+  for (const raw of [pool.up_char_names, pool.up_weapon_names, pool.up_char_name, pool.up_weapon_name, pool.up_chars, pool.up_weapons]) {
+    const list = names(raw)
+    if (list.length) return list
+  }
+  return names([...array(pool.star6_chars), ...array(pool.star6_weapons)].filter(item => item.is_up))
+}
 export interface UpInfo { byPool: Record<string, string[]>; active: Record<string, { pool: string; names: string[] }> }
 export function upInfo(pools: Data, activities: unknown, global: Data = {}): UpInfo {
   const info: UpInfo = { byPool: {}, active: {} }
   const put = (pool: string, list: string[]) => { if (pool && list.length) info.byPool[pool] = [...new Set([...(info.byPool[pool] || []), ...list])] }
   for (const p of array(pools.pools)) {
     const name = s(p.pool_name || p.name), key = s(p.pool_type)
-    let list = names(p.up_char_names || p.up_weapon_names || p.up_char_name || p.up_weapon_name || p.up_chars || p.up_weapons)
-    if (!list.length) list = [...array(p.star6_chars), ...array(p.star6_weapons)].filter(x => x.is_up).map(x => x.name)
+    const list = poolUpNames(p)
     put(name, list)
     if (p.is_current || p.is_active) info.active[key] = { pool: name, names: list }
   }
