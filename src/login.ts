@@ -120,7 +120,7 @@ export class Logins {
       if (['rejected', 'denied'].includes(state.status)) throw new Error('授权已被拒绝。')
       if (['expired', 'failed', 'cancelled', 'canceled'].includes(state.status)) throw new Error('授权已过期、取消或失败，请重新发起。')
       if (mode === 'auth' && ['used', 'approved'].includes(state.status) && state.framework_token) return state as LoginResult
-      if (mode === 'qr' && state.status === 'done') return this.client.post<LoginResult>(c, '/login/endfield/qr/confirm', { framework_token: initial.framework_token, user_identifier: backendUser(c), platform: 'bot' }, undefined, signal)
+      if (mode === 'qr' && state.status === 'done') return this.client.post<LoginResult>(c, '/login/endfield/qr/confirm', { framework_token: state.framework_token || initial.framework_token }, undefined, signal)
     }
     throw new Error('登录超时。')
   }

@@ -10,7 +10,12 @@ export function unwrap(value: unknown): any {
     if (!v || typeof v !== 'object' || Array.isArray(v)) break
     const d = object(v)
     if ('code' in d) {
-      if (d.code !== 0 && d.code !== '0') throw new ApiError('business', '后端业务请求失败')
+      if (d.code !== 0 && d.code !== '0') {
+        const code = typeof d.code === 'number' || typeof d.code === 'string' ? String(d.code) : '未知'
+        const detail = typeof d.message === 'string' ? d.message : typeof d.msg === 'string' ? d.msg : ''
+        const hint = detail.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 240)
+        throw new ApiError('business', hint ? `后端业务请求失败（${code}）：${hint}` : `后端业务请求失败（错误码 ${code}）`)
+      }
       if ('data' in d) { v = d.data; continue }
     } else if ('data' in d && Object.keys(d).every(k => ['data', 'message', 'msg', 'success'].includes(k))) {
       v = d.data; continue

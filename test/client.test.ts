@@ -7,7 +7,7 @@ describe('backend protocol', () => {
   it('unwraps supported nested envelopes and preserves empty collections', () => {
     expect(unwrap({ code: 0, data: { data: { detail: { x: 1 } } } })).toEqual({ detail: { x: 1 } })
     expect(unwrap({ code: 0, data: [] })).toEqual([])
-    expect(() => unwrap({ code: 8, message: 'secret' })).toThrow('业务')
+    expect(() => unwrap({ code: 8, message: '扫码会话已过期' })).toThrow('后端业务请求失败（8）：扫码会话已过期')
     expect(() => unwrap({ code: 0, data: null })).toThrow('暂无数据')
   })
   it('keeps parallel caller, token and parameter spelling isolated', async () => {

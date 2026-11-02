@@ -5,15 +5,17 @@ import type { Session } from 'koishi'
 let h: Awaited<ReturnType<typeof harness>>
 beforeEach(async () => { h = await harness() })
 afterEach(async () => { vi.useRealTimers(); await h?.close() })
-function loginTransport(state = 'approved'): typeof fetch {
+function loginTransport(state = 'approved', onRequest?: (path: string, init: RequestInit) => void): typeof fetch {
   const fallback = mockTransport()
   return (async (url: any, init: RequestInit = {}) => {
-    const p = new URL(String(url)).pathname
+    const requestUrl = new URL(String(url))
+    const p = requestUrl.pathname
+    onRequest?.(p, init)
     let data: any
     if (p === '/api/v1/authorization/requests') data = { request_id: 'auth-1', auth_url: '/auth/fixture' }
     else if (p.endsWith('/auth-1/status')) data = { status: state, framework_token: 'new-token', available_roles: [{ role_id: '12345', server_id: 1, nickname: '新绑定', is_default: true }] }
     else if (p === '/login/endfield/qr') data = { framework_token: 'qr-ticket', qrcode: 'data:image/png;base64,aGVsbG8=' }
-    else if (p === '/login/endfield/qr/status') data = { status: state === 'approved' ? 'done' : state }
+    else if (p === '/login/endfield/qr/status') data = { status: state === 'approved' ? 'done' : state, framework_token: 'qr-approved-ticket' }
     else if (p === '/login/endfield/qr/confirm' || p === '/login/skport/password' || p === '/login/endfield/phone/verify') data = { framework_token: 'new-token', available_roles: [{ role_id: '12345', server_id: 1, nickname: '新绑定' }] }
     else if (p === '/login/endfield/phone/send') return new Response('{"code":501,"message":"unsupported"}', { status: 501 })
     else return fallback(url, init)
@@ -29,6 +31,19 @@ describe('login branches', () => {
     await vi.advanceTimersByTimeAsync(2100)
     expect(await result).toContain('绑定成功')
     expect((await h.service.store.primary('mock', '1001'))?.token).toBe('new-token')
+  })
+  it('confirms QR login with the framework token only, matching the web flow', async () => {
+    const calls: { path: string; body?: string }[] = []
+    await h.close()
+    h = await harness({}, loginTransport('approved', (path, init) => calls.push({ path, body: init.body as string | undefined })))
+    const session = h.session()
+    vi.spyOn(session, 'send').mockResolvedValue([])
+    vi.useFakeTimers()
+    const result = h.service.logins.start(session, 'qr')
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(await result).toContain('绑定成功')
+    const confirm = calls.find(call => call.path === '/login/endfield/qr/confirm')
+    expect(confirm?.body).toBe(JSON.stringify({ framework_token: 'qr-approved-ticket' }))
   })
   it.each(['rejected', 'expired', 'failed'])("keeps the %s branch without saving a token", async state => {
     await setup(state); const session = h.session(); vi.spyOn(session, 'send').mockResolvedValue([])
