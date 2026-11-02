@@ -29,6 +29,27 @@ describe('Koishi + real SQLite', () => {
     expect(spy).toHaveBeenCalledOnce()
     expect(response.join('\n')).toContain('莱万汀')
   })
+  it('includes the unnamed administrator after a completed panel sync', async () => {
+    vi.spyOn(h.service.client, 'post').mockResolvedValue({})
+    const get = vi.spyOn(h.service.client, 'get').mockResolvedValue({ status: 'completed', total: 2 })
+    vi.spyOn(h.service.panels, 'available').mockResolvedValue({
+      cached: { records: [{ template_id: 'chr_9000_endmin', name_cn: '' }, { template_id: 'chen', name_cn: '陈千语' }], complete: true, pages: 1 },
+      friend: { roleId: 'friend-role', chars: [{ template: { id: 'chr_9000_endmin' } }, { template: { id: 'chen', name_cn: '陈千语' } }] },
+    })
+    vi.useFakeTimers()
+    try {
+      const result = h.service.sync(binding, 'panel')
+      await vi.advanceTimersByTimeAsync(3000)
+      const message = await result
+      expect(message).toContain('缓存 2 名，好友展示 2 名')
+      expect(message).toContain('管理员')
+      expect(message).toContain('陈千语')
+      expect(message).not.toContain('chr_9000_endmin')
+      expect(get).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('reads pool UP from flagged characters and keeps missing weapon UP unknown', async () => {
     const get = vi.spyOn(h.service.client, 'get').mockResolvedValueOnce({ pools: [
       { pool_name: '限定池', pool_type: 'limited', up_char_names: [], star6_chars: [

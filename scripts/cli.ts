@@ -10,6 +10,7 @@ import { commands, helpText } from '../src/commands'
 import { defaults } from '../src/config'
 import { key } from '../src/store'
 import { callerFor } from '../src/types'
+import { characterName, templateId } from '../src/panel'
 import { sleep } from '../src/lifecycle'
 import { binding, mockTransport } from '../test/fixtures'
 import type { Binding } from '../src/types'
@@ -97,10 +98,10 @@ async function main() {
       }
       if (!finished) throw new Error('面板同步轮询超时（90 秒）')
       const available = await service.panels.available(liveBinding)
-      const cachedNames = available.cached.records.map(ch => ch.name_cn || ch.name || ch.template_id).filter(Boolean)
-      const friendNames = available.friend.chars.map(ch => ch.template?.name_cn || ch.template?.name || ch.name_cn || ch.name).filter(Boolean)
-      console.log(`同步缓存：${cachedNames.length} 名；列表完整：${available.cached.complete ? '是' : '否'}`)
-      console.log(`主页展示：${friendNames.length} 名`)
+      const cachedNames = available.cached.records.map(ch => characterName(ch) || templateId(ch)).filter(Boolean)
+      const friendNames = available.friend.chars.map(ch => characterName(ch) || templateId(ch)).filter(Boolean)
+      console.log(`同步缓存：${available.cached.records.length} 名；列表完整：${available.cached.complete ? '是' : '否'}`)
+      console.log(`主页展示：${available.friend.chars.length} 名`)
       if (cachedNames.length) console.log(`缓存角色：${[...new Set(cachedNames)].join('、')}`)
       if (friendNames.length) console.log(`展示角色：${[...new Set(friendNames)].join('、')}`)
       console.log('[真实后端同步请求；CLI绑定仅存于内存，不修改宿主数据库]')

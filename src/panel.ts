@@ -3,8 +3,17 @@ import { array, callerFor, number as n, object as o, string as s, type Binding, 
 import { detailOf, label, localAsset, rarity, user } from './views'
 
 export const templateId = (...items: Data[]): string => {
-  for (const item of items) { const id = item?.template_id ?? item?.templateId ?? item?.template?.id ?? item?.template?.template_id ?? item?.template?.raw_name ?? item?.raw_name; if (id) return s(id) }
+  for (const item of items) { const id = item?.template_id ?? item?.templateId ?? item?.char_id ?? item?.charId ?? item?.template?.id ?? item?.template?.template_id ?? item?.template?.raw_name ?? item?.raw_name; if (id) return s(id) }
   return ''
+}
+export const characterName = (...items: Data[]): string => {
+  for (const item of items) {
+    const name = [item?.name_cn, item?.nameCn, item?.name, item?.template?.name_cn, item?.template?.nameCn, item?.template?.name]
+      .map(value => s(value).trim()).find(Boolean)
+    if (name) return name
+  }
+  // The backend currently omits the administrator's name from synced/showcase records.
+  return items.some(item => templateId(item) === 'chr_9000_endmin') ? '管理员' : ''
 }
 export function showcase(raw: Data | undefined): { roleId: string; chars: Data[] } {
   const d = o(raw?.data ?? raw); const role = o(d.role_profile ?? d.role ?? d.role_info ?? d.roleInfo)
@@ -103,9 +112,12 @@ export class Panels {
     if (!matched.id) throw new Error('干员缺少实例 ID，无法获取完整面板。')
     const full = await this.client.game(c, 'card/char', b.roleId, b.serverId, { instId: matched.id })
     const available = await this.available(b)
-    const friendHit = available.friend.chars.find(ch => label(ch.template?.name_cn || ch.template?.name || ch.name_cn || ch.name) === matched!.name)
-    const cachedHit = available.cached.records.find(ch => (ch.name_cn || ch.name) === matched!.name)
-    const id = templateId(matched, cachedHit ?? {}, friendHit ?? {})
+    const fullChar = o(detailOf(full).charData)
+    const matchedId = templateId(matched, fullChar)
+    const matches = (ch: Data) => (matchedId && templateId(ch) === matchedId) || characterName(ch) === matched!.name
+    const friendHit = available.friend.chars.find(matches)
+    const cachedHit = available.cached.records.find(matches)
+    const id = templateId(matched) || (cachedHit || friendHit ? templateId(fullChar, cachedHit ?? {}, friendHit ?? {}) : '')
     const unsynced = '数据未同步，请发送「同步面板」，并将干员放到主页展示。'
     let stats: Data = { summary: {}, hint: unsynced }
     let computeError = ''

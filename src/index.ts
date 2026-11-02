@@ -7,7 +7,7 @@ import { commands, helpText } from './commands'
 import { Assets } from './assets'
 import { Lifetime, sleep } from './lifecycle'
 import { Logins, sessionCaller } from './login'
-import { Panels } from './panel'
+import { characterName, Panels, templateId } from './panel'
 import { Renderer } from './render'
 import { defineModels, Store } from './store'
 import { Tasks, type Send } from './tasks'
@@ -89,7 +89,11 @@ export class Endfield {
         const status = await this.client.get(c, statusPath, undefined, signal)
         if (['completed', 'idle', 'done', 'success'].includes(status.status)) {
           let message = `${panel ? '面板' : '抽卡'}同步完成。${status.total ? `共 ${status.total} 项。` : ''}${status.failed_ids?.length ? ` ${status.failed_ids.length} 项失败。` : ''}`
-          if (panel) { const a = await this.panels.available(b); message += `\n缓存 ${a.cached.records.length} 名，好友展示 ${a.friend.chars.length} 名。\n` + [...new Set([...a.cached.records.map(ch => ch.name_cn || ch.name), ...a.friend.chars.map(ch => ch.template?.name_cn || ch.template?.name || ch.name)])].filter(Boolean).join('、') }
+          if (panel) {
+            const a = await this.panels.available(b)
+            const names = [...a.cached.records, ...a.friend.chars].map(ch => characterName(ch) || templateId(ch)).filter(Boolean)
+            message += `\n缓存 ${a.cached.records.length} 名，好友展示 ${a.friend.chars.length} 名。\n` + [...new Set(names)].join('、')
+          }
           return message
         }
         if (['failed', 'error', 'cancelled'].includes(status.status)) throw new Error('同步失败')
@@ -100,7 +104,7 @@ export class Endfield {
       if (this.life.signal.aborted) throw new Error('插件已卸载')
       if (!panel) throw new Error(signal.aborted ? '抽卡同步等待超时，请用「抽卡同步状态」查看后端进度。' : '抽卡同步失败，请稍后重试。')
       const a = await this.panels.available(b)
-      const chars = [...a.cached.records, ...a.friend.chars].map(ch => ch.name_cn || ch.name || ch.template?.name_cn || ch.template?.name || ch.template_id).filter(Boolean)
+      const chars = [...a.cached.records, ...a.friend.chars].map(ch => characterName(ch) || templateId(ch)).filter(Boolean)
       return chars.length ? `面板同步未完成，已降级读取缓存/好友展示：\n${[...new Set(chars)].join('、')}` : '面板同步未完成，且无可用缓存/好友展示。请将干员放到主页展示。'
     }
   }
