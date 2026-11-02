@@ -27,6 +27,7 @@ export const object = (v: unknown): Data => v && typeof v === 'object' && !Array
 export const array = <T = Data>(v: unknown): T[] => Array.isArray(v) ? v : []
 export const number = (v: unknown, fallback = 0): number => Number.isFinite(Number(v)) ? Number(v) : fallback
 export const string = (v: unknown, fallback = ''): string => v == null ? fallback : String(v)
+export const announcementItemId = (item: Data): string => string(item.item_id ?? item.id)
 export function backendUser(c: Caller): string {
   // OneBot QQ IDs must remain bare numeric identifiers for this backend.
   return ['onebot', 'qq', 'qqguild'].includes(c.platform) && /^\d+$/.test(c.userId)

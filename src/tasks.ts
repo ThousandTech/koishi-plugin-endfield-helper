@@ -4,7 +4,7 @@ import type { Config } from './config'
 import { sleep } from './lifecycle'
 import { key, Store } from './store'
 import { announcementView } from './views'
-import { array, callerFor, number as n, object as o, string as s, type Attendance, type Binding, type Caller, type Data, type Subscription, type Target, type View } from './types'
+import { announcementItemId, array, callerFor, number as n, object as o, string as s, type Attendance, type Binding, type Caller, type Data, type Subscription, type Target, type View } from './types'
 
 export function zonedClock(now: number, timezone: string) {
   const parts = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
@@ -47,7 +47,7 @@ export class Tasks {
       const response = await this.client.get(caller, '/api/announcements', { page, page_size: 100 })
       const rawRows = response.list ?? response.announcements ?? response.items
       if (!Array.isArray(rawRows)) throw new Error('公告分页格式缺失')
-      const rows = array(rawRows), fingerprint = JSON.stringify(rows.map(r => r.id))
+      const rows = array(rawRows), fingerprint = JSON.stringify(rows.map(announcementItemId))
       if (rows.length && seen.has(fingerprint)) throw new Error('公告分页重复')
       seen.add(fingerprint); all.push(...rows)
       const oldest = Math.min(...rows.map(r => n(r.published_at_ts) * 1000))
@@ -56,22 +56,23 @@ export class Tasks {
       if (oldest < cutoff || !rows.length || totalPages > 0 && page >= totalPages || Number.isFinite(total) && all.length >= total || !totalPages && !Number.isFinite(total) && rows.length < 100) { covered = true; break }
     }
     if (!covered) throw new Error('公告补取未覆盖投递进度，保留重试')
-    const rows = [...new Map(all.filter(r => r.id != null).map(r => [s(r.id), r])).values()].sort((a, b) => n(a.published_at_ts) - n(b.published_at_ts) || s(a.id).localeCompare(s(b.id), undefined, { numeric: true }))
+    const rows = [...new Map(all.filter(r => announcementItemId(r)).map(r => [announcementItemId(r), r])).values()].sort((a, b) => n(a.published_at_ts) - n(b.published_at_ts) || announcementItemId(a).localeCompare(announcementItemId(b), undefined, { numeric: true }))
     for (const sub of subs) {
       const delivered = new Set((await this.store.db.get('endfield_delivery', { subscriptionId: sub.id })).map(r => r.announcementId))
       for (const item of rows) {
         this.signal.throwIfAborted()
+        const itemId = announcementItemId(item)
         const publishedAt = n(item.published_at_ts) * 1000
-        if (!publishedAt || publishedAt < sub.since || delivered.has(s(item.id))) continue
+        if (!publishedAt || publishedAt < sub.since || delivered.has(itemId)) continue
         const current = (await this.store.db.get('endfield_subscription', { id: sub.id, revision: sub.revision }))[0]
         if (!current) break
         try {
-          const detail = await this.client.get({ platform: sub.platform, botId: sub.botId, userId: sub.userId }, `/api/announcements/${encodeURIComponent(s(item.id))}`)
+          const detail = await this.client.get({ platform: sub.platform, botId: sub.botId, userId: sub.userId }, `/api/announcements/${encodeURIComponent(itemId)}`)
           await this.send(sub, announcementView(detail, this.config.timezone))
           this.signal.throwIfAborted()
-          await this.store.db.upsert('endfield_delivery', [{ id: key(sub.id, item.id), subscriptionId: sub.id, announcementId: s(item.id), publishedAt, sentAt: this.now() }])
+          await this.store.db.upsert('endfield_delivery', [{ id: key(sub.id, itemId), subscriptionId: sub.id, announcementId: itemId, publishedAt, sentAt: this.now() }])
           await this.store.db.set('endfield_subscription', { id: sub.id, revision: sub.revision }, { since: publishedAt })
-          delivered.add(s(item.id))
+          delivered.add(itemId)
         } catch { break } // Do not advance past a failed send. Retried at the next poll.
       }
     }

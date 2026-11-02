@@ -54,6 +54,17 @@ describe('background delivery semantics', () => {
     expect(sent).toEqual([announcements[0].title, announcements[0].title, announcements[1].title])
     expect(await h.app.database.get('endfield_delivery', {})).toHaveLength(2)
   })
+  it('uses the backend item_id for announcement detail requests and delivery records', async () => {
+    const send = vi.fn(async () => {})
+    const tasks = new Tasks(h.app, h.service.store, h.service.client, h.service.config, h.service.life.signal, send)
+    const get = vi.spyOn(h.service.client, 'get')
+    await h.service.store.subscribe('announcement', target, '1001', now)
+    await tasks.announcements()
+    expect(get.mock.calls.map(([, path]) => path)).toContain('/api/announcements/a1')
+    expect(get.mock.calls.map(([, path]) => path)).not.toContain('/api/announcements/db-1')
+    expect((await h.app.database.get('endfield_delivery', {})).map(row => row.announcementId)).toEqual(['a1', 'a2'])
+    expect(send).toHaveBeenCalledTimes(2)
+  })
   it('does not skip older announcements when the next page fails', async () => {
     const send = vi.fn(async () => {})
     const tasks = new Tasks(h.app, h.service.store, h.service.client, h.service.config, h.service.life.signal, send)

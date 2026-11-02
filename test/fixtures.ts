@@ -13,7 +13,7 @@ export const fullChar = { detail: { charData: { ...character, rarity: { value: 6
 export const processed = { core_stats: { hp: 18000, atk: 1250, def: 980 }, aggregated_attributes: [{ attr_type: { raw_name: 'Str' }, final: 240 }, { attr_type: { raw_name: 'CriticalRate' }, final: .25 }], derived_stats: { critical_damage: 150 } }
 export const domain = { charNameMap: { 'instance-17': '莱万汀' }, domain: [{ id: 'valley', name: '四号谷地', level: 8, collections: [{ trchestCount: 58, puzzleCount: 20, blackboxCount: 7 }], settlements: [{ id: 'settle-1', name: '枢纽区', level: 6, officerCharIds: ['instance-17'], remainMoney: 800, moneyMax: 1000 }] }] }
 export const spaceship = { rooms: [{ id: 'room1', roomName: '制造舱', level: 6, chars: [{ charId: 'instance-17', name: '莱万汀', avatarUrl: image, moodPercent: 85, trustPercent: 60, trustLevelName: '信赖' }] }], charNameMap: { 'instance-17': '莱万汀' } }
-export const announcements = [{ id: 'a1', title: '版本更新与活动通知', published_at_ts: now / 1000 + 10, images: [image], texts: [{ content: '亲爱的管理员：\n维护结束后可领取奖励。\n这是固定测试数据，不是官方实时公告。' }] }, { id: 'a2', title: '新干员加入寻访', published_at_ts: now / 1000 + 20, texts: [{ content: '固定测试公告二' }] }]
+export const announcements = [{ id: 'db-1', item_id: 'a1', title: '版本更新与活动通知', published_at_ts: now / 1000 + 10, images: [image], texts: [{ content: '亲爱的管理员：\n维护结束后可领取奖励。\n这是固定测试数据，不是官方实时公告。' }] }, { id: 'db-2', item_id: 'a2', title: '新干员加入寻访', published_at_ts: now / 1000 + 20, texts: [{ content: '固定测试公告二' }] }]
 export const activities = [{ name: '特许寻访·热烈色彩', type: '特许寻访', up: '莱万汀', is_active: true, pic: image, description: '测试活动', activity_start_at_ts: now / 1000 - 86400 * 3, activity_end_at_ts: now / 1000 + 86400 * 14 }]
 export const pools = { pools: [{ pool_name: '热烈色彩', pool_type: 'limited', up_char_names: ['莱万汀'], is_current: true }, { pool_name: '旧日回响', pool_type: 'limited', up_char_names: ['艾尔黛拉'] }, { pool_name: '联合行动', pool_type: 'joint', up_char_names: ['洁尔佩塔', '莱万汀'] }, { pool_name: '武库', pool_type: 'weapon', up_weapon_names: ['熔铸之刃'] }] }
 export const records: GachaRecord[] = [
@@ -54,7 +54,7 @@ export function mockTransport(onRequest?: (url: URL, init: RequestInit) => void)
     else if (path === '/api/wiki/activities') data = activities
     else if (path === '/api/announcements/latest') data = announcements.at(-1)
     else if (path === '/api/announcements') data = { list: [...announcements].reverse(), total: announcements.length, pages: 1 }
-    else if (path.startsWith('/api/announcements/')) data = announcements.find(a => a.id === path.split('/').at(-1)) || announcements[0]
+    else if (path.startsWith('/api/announcements/')) data = announcements.find(a => (a.item_id ?? a.id) === path.split('/').at(-1)) || announcements[0]
     else if (path === '/api/endfield/attendance') data = { already_signed: false, awardIds: [{ id: 1, count: 100 }], resourceInfoMap: { 1: { name: '测试奖励', count: 100 } } }
     else if (path.endsWith('/sync/status')) data = { status: 'completed', total: 1, failed_ids: [] }
     else if (path.endsWith('/sync') || path.endsWith('/fetch')) data = { status: 'pending' }

@@ -10,8 +10,8 @@ let paths: string[]
 beforeEach(async () => {
   h = await harness()
   pages = {
-    1: [{ id: 'first/one', title: '第一页第一条' }, { id: '7351', title: '第一页第二条' }],
-    2: [{ id: 'second-one', title: '第二页第一条' }, { id: 'second-two', title: '第二页第二条' }],
+    1: [{ id: 'db-first-one', item_id: 'first/one', title: '第一页第一条' }, { id: 'db-first-two', item_id: '7351', title: '第一页第二条' }],
+    2: [{ id: 'db-second-one', item_id: 'second-one', title: '第二页第一条' }, { id: 'db-second-two', item_id: 'second-two', title: '第二页第二条' }],
     3: [],
   }
   paths = []
@@ -29,6 +29,8 @@ describe('announcement list indices', () => {
   it('maps the displayed row to its ID and encodes the detail route', async () => {
     const list = await h.service.execute('announcements', h.session()) as View
     expect(list.data.list.map((item: Data) => item.index)).toEqual([1, 2])
+    expect(list.data.list.map((item: Data) => item.id)).toEqual(['first/one', '7351'])
+    expect(list.text).toContain('ID：first/one')
     expect(list.text).toContain('1. 第一页第一条')
     expect(list.text).toContain('2. 第一页第二条')
     expect(list.text).toContain('公告 <本页序号>')
@@ -53,7 +55,7 @@ describe('announcement list indices', () => {
   it('freezes the viewed IDs when new announcements change the backend list', async () => {
     await h.service.execute('announcements', h.session())
     pages[1].unshift({ id: 'newest', title: '新发布' })
-    pages[1][1].id = 'changed-id'
+    pages[1][1].item_id = 'changed-id'
     await h.service.execute('announcements', h.session(), '1')
     expect(paths).toEqual(['/api/announcements', '/api/announcements/first%2Fone'])
   })
@@ -114,7 +116,7 @@ describe('announcement list indices', () => {
   })
 
   it('does not shift row numbering or query an empty ID when a row has no ID', async () => {
-    pages[1] = [{ title: '缺少 ID' }, { id: 'second-row', title: '有效条目' }]
+    pages[1] = [{ title: '缺少 ID' }, { id: 'db-second-row', item_id: 'second-row', title: '有效条目' }]
     await h.service.execute('announcements', h.session())
     expect(await h.service.execute('announcements', h.session(), '1')).toContain('缺少 ID')
     expect(paths).toEqual(['/api/announcements'])
