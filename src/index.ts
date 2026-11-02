@@ -215,12 +215,12 @@ export class Endfield {
       const raw = await this.client.game(auth, 'card/crisis-contract', b.roleId, b.serverId, { contractId: chosen.id, userId: b.roleId })
       return crisisView(b, raw, chosen, card, full, tz)
     }
-    const primaryRoute = ({ stamina: 'stamina', note: 'note', achievements: 'achieve', spaceship: 'spaceship', area: 'domain' } as Record<string, string>)[name]
+    const primaryRoute = ({ stamina: 'stamina', card: 'note', achievements: 'achieve', spaceship: 'spaceship', area: 'domain' } as Record<string, string>)[name]
     if (!primaryRoute) throw new Error('未知指令')
     const raw = await game(primaryRoute)
-    const note = name === 'note' ? raw : await this.client.optional(game('note')) || {}
+    const note = name === 'card' ? raw : await this.client.optional(game('note')) || {}
     if (name === 'stamina') return staminaView(b, raw, note, tz)
-    if (name === 'note') return noteView(b, raw, await this.client.optional(game('stamina')) || {}, tz)
+    if (name === 'card') return noteView(b, raw, await this.client.optional(game('stamina')) || {}, tz)
     if (name === 'achievements') return achievementView(b, raw, note, tz)
     if (name === 'spaceship') return spaceshipView(b, raw, note)
     return areaView(b, raw, note)
@@ -234,7 +234,7 @@ export class Endfield {
     }
     this.ctx.middleware(async (session, next) => {
       const match = (session.stripped?.content || session.content || '').trim().match(/^\*?(?:终末地)?\s*(.+?)\s*(?:终末地)?面板$/)
-      if (!match || /^(同步|绑定|理智|便签|签到|日历|公告|菜单|帮助|干员)$/.test(match[1].trim())) return next()
+      if (!match || /^(同步|绑定|理智|名片|签到|日历|公告|菜单|帮助|干员)$/.test(match[1].trim())) return next()
       const query = match[1].trim()
       const c = sessionCaller(session), b = await this.store.primary(c.platform, c.userId)
       if (!b) return next()

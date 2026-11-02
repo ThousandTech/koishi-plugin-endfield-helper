@@ -9,7 +9,7 @@ export const commands = [
   { name: 'primary', alias: ['切换绑定'], args: '<index:posint>', desc: '按绑定列表序号切换主账号', group: '登录绑定' },
   { name: 'unbind', alias: ['删除绑定'], args: '<index:posint>', desc: '删除指定绑定', group: '登录绑定' },
   { name: 'stamina', alias: ['理智'], args: '', desc: '理智与每日活跃度', group: '日常查询' },
-  { name: 'note', alias: ['便签'], args: '', desc: '角色档案、便签与进度', group: '日常查询' },
+  { name: 'card', alias: ['名片'], args: '', desc: '角色档案名片与探索进度', group: '日常查询' },
   { name: 'attendance', alias: ['签到'], args: '', desc: '全部绑定账号签到', group: '日常查询' },
   { name: 'crisis', alias: ['危机合约', '危机', '合约'], args: '[query:text]', desc: '[名称或ID] [指标|词条]：合约成绩或完整指标', group: '日常查询' },
   { name: 'achievements', alias: ['成就列表', '成就查询', '成就', '成就一览'], args: '', desc: '成就徽章列表', group: '日常查询' },

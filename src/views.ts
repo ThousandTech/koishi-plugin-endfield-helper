@@ -40,7 +40,7 @@ export function staminaView(b: Binding, raw: Data, note: Data, tz: string): View
 export function noteView(b: Binding, note: Data, stamina: Data, tz: string): View {
   const base = o(note.base), daily = o(stamina.dailyMission), weekly = o(stamina.weeklyMission), bp = o(note.bpSystem), achieve = o(note.achieve)
   const data = {
-    title: '终末地便签', subtitle: `${base.name || b.nickname} · ${b.serverName}`,
+    title: '终末地名片', subtitle: `${base.name || b.nickname} · ${b.serverName}`,
     base: { ...base, roleId: base.roleId || b.roleId, name: base.name || b.nickname, serverName: base.serverName || b.serverName,
       mainMissionDesc: base.mainMission?.description || '自由开拓', createTimeStr: formatTime(base.createTime, tz), lastOnlineStr: formatTime(base.lastLoginTime || base.lastOnline || base.lastOnlineTime, tz) },
     stats: { charNum: base.charNum ?? array(note.chars).length, weaponNum: base.weaponNum ?? 0, docNum: base.docNum ?? 0, achieveCount: achieve.count ?? 0,

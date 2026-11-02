@@ -7,7 +7,7 @@ import { binding, character, fullChar } from './fixtures'
 import type { View } from '../src/types'
 const cases: [string, string, any?][] = [
   ['achievement/achievement', 'achievements'], ['announcement/detail', 'announcement-latest'], ['announcement/list', 'announcements'], ['area/area', 'area'], ['area/spaceship', 'spaceship'], ['calendar/calendar', 'calendar'],
-  ['crisis-contract/crisis-contract', 'crisis', '指标'], ['enduid/bind-list', 'bindings'], ['gacha/gacha-analysis', 'analysis'], ['gacha/gacha-record', 'records', 1], ['gacha/global-stats', 'global'], ['help/help', 'help'], ['note/note', 'note'], ['operator/list', 'operators'], ['operator/operator', 'panel', '莱万汀'], ['stamina/stamina', 'stamina'],
+  ['crisis-contract/crisis-contract', 'crisis', '指标'], ['enduid/bind-list', 'bindings'], ['gacha/gacha-analysis', 'analysis'], ['gacha/gacha-record', 'records', 1], ['gacha/global-stats', 'global'], ['help/help', 'help'], ['note/note', 'card'], ['operator/list', 'operators'], ['operator/operator', 'panel', '莱万汀'], ['stamina/stamina', 'stamina'],
 ]
 export { cases }
 describe('committed Nunjucks templates and material rules', () => {
