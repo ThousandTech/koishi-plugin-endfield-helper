@@ -237,7 +237,7 @@ export class Endfield {
       command.action(({ session }, arg) => session ? this.safe(c.name, session, arg) : '')
     }
     this.ctx.middleware(async (session, next) => {
-      const match = (session.stripped?.content || session.content || '').trim().match(/^\*?(?:终末地)?\s*(.+?)\s*(?:终末地)?面板$/)
+      const match = (session.stripped?.content || session.content || '').trim().match(/^\/?\*?(?:终末地)?\s*(.+?)\s*(?:终末地)?面板$/)
       if (!match || /^(同步|绑定|理智|名片|签到|日历|公告|菜单|帮助|干员)$/.test(match[1].trim())) return next()
       const query = match[1].trim()
       const c = sessionCaller(session), b = await this.store.primary(c.platform, c.userId)

@@ -29,6 +29,23 @@ describe('Koishi + real SQLite', () => {
     expect(spy).toHaveBeenCalledOnce()
     expect(response.join('\n')).toContain('莱万汀')
   })
+  it.each(['莱万汀面板', '/莱万汀面板', '/终末地莱万汀面板'])('recognizes panel shortcut %s', async message => {
+    const panel = vi.spyOn(h.service.panels, 'panel')
+    const replies = await h.client.receive(message)
+    expect(replies[0]).toBe(defaults.commandReply)
+    expect(replies.join('\n')).toContain('莱万汀')
+    expect(panel).toHaveBeenCalledOnce()
+    expect(panel).toHaveBeenCalledWith(expect.anything(), '莱万汀')
+  })
+  it.each([
+    ['/干员面板 莱万汀', 'panel', '莱万汀'],
+    ['/同步面板', 'panel-sync', undefined],
+  ])('keeps %s routed through its registered command', async (message, command, arg) => {
+    const execute = vi.spyOn(h.service, 'execute').mockResolvedValue('处理完成。')
+    expect(await h.client.receive(message!)).toEqual([defaults.commandReply, '处理完成。'])
+    expect(execute).toHaveBeenCalledOnce()
+    expect(execute).toHaveBeenCalledWith(command, expect.anything(), arg)
+  })
   it('includes the unnamed administrator after a completed panel sync', async () => {
     vi.spyOn(h.service.client, 'post').mockResolvedValue({})
     const get = vi.spyOn(h.service.client, 'get').mockResolvedValue({ status: 'completed', total: 2 })
@@ -94,7 +111,7 @@ describe('Koishi + real SQLite', () => {
     expect(await h.client.receive('理智')).toEqual([defaults.commandReply, '后端暂时不可用'])
   })
   it('does not acknowledge unrelated messages or unmatched panel shortcuts', async () => {
-    for (const message of ['你好', '绑定面板', '不存在的干员面板']) {
+    for (const message of ['你好', '绑定面板', '/绑定面板', '不存在的干员面板', '/不存在的干员面板']) {
       expect(await h.client.receive(message)).toEqual([])
     }
   })
