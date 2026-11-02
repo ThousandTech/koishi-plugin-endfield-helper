@@ -11,7 +11,7 @@ cd D:\code\endfield\koishi-plugin-endfield
 .\scripts\Test-Endfield.ps1 -Mode render
 ```
 
-`check` 依次运行类型检查、生产构建、自动化测试和 npm dry-run 打包。`render` 启动 SQLite 样例、Koishi Puppeteer 插件与本机 Chrome，为 16 个活动模板生成 normal、long、many、empty、broken 共 80 张 PNG，结果位于 `artifacts/render`，含尺寸和耗时清单。`artifacts` 不进入 npm 包或 Git。
+`check` 依次运行类型检查、生产构建、自动化测试和 npm dry-run 打包。`render` 启动 SQLite 样例、Koishi Puppeteer 插件与本机 Chrome，为 15 个活动模板生成 normal、long、many、empty、broken 共 75 张 PNG，结果位于 `artifacts/render`，含尺寸和耗时清单。`artifacts` 不进入 npm 包或 Git。
 
 CLI 固定样例只有一组不含真实账号资料的 fixture；它适合验证命令分派、文本回退和单张真实截图，不模拟登录会话。自动化登录分支由 `npm test` 中的 Koishi Mock 和内存 SQLite 验证。完整的功能场景由各测试文件覆盖。
 

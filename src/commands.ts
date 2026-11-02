@@ -21,7 +21,6 @@ export const commands = [
   { name: 'gacha-sync', alias: ['抽卡分析同步', '同步抽卡'], args: '', desc: '同步后生成个人抽卡分析', group: '抽卡查询' },
   { name: 'gacha-status', alias: ['抽卡同步状态'], args: '', desc: '查看抽卡同步状态', group: '抽卡查询' },
   { name: 'pools', alias: ['卡池信息'], args: '[type:string]', desc: '卡池及历史 UP；可选 limited/joint/standard/weapon/beginner', group: '抽卡查询' },
-  { name: 'global', alias: ['全服统计'], args: '[query:text]', desc: '[干员或卡池] [国际服]：后端收录样本统计', group: '抽卡查询' },
   { name: 'spaceship', alias: ['帝江号建设', '帝江号'], args: '', desc: '帝江号房间、心情与信赖', group: '建设查询' },
   { name: 'area', alias: ['地区建设', '建设'], args: '', desc: '地区建设与调度券状态', group: '建设查询' },
   { name: 'calendar', alias: ['日历'], args: '', desc: '版本活动日历', group: '日常查询' },

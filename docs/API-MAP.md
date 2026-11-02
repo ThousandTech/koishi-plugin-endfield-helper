@@ -20,7 +20,6 @@
 | `records` | `抽卡记录` | `[page]` | 抽卡记录分页 |
 | `analysis` / `gacha-sync` / `gacha-status` | `抽卡分析` / `抽卡分析同步`、`同步抽卡` / `抽卡同步状态` | - | 个人分析、同步、同步状态 |
 | `pools` | `卡池信息` | `[type]` | 卡池 UP 信息；type 为 limited/joint/standard/weapon/beginner |
-| `global` | `全服统计` | `[干员或卡池] [国际服]` | 后端收录样本统计 |
 | `spaceship` / `area` / `calendar` | `帝江号建设`、`帝江号` / `地区建设`、`建设` / `日历` | - | 建设查询与活动日历 |
 | `announcements` / `announcement-page` / `announcement-detail` / `announcement-latest` | `公告` / `公告列表` / `公告详情` / `公告最新`、`最新公告` | `公告 [本页序号或最新]`；`公告列表 [页码]`；`公告详情 <ID>` | 公告列表与详情 |
 | `subscribe-0` / `unsubscribe-0` | `订阅公告` / `取消订阅公告` | - | 按当前会话订阅公告 |

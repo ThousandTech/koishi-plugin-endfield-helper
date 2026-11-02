@@ -12,12 +12,26 @@ describe('Koishi + real SQLite', () => {
     expect(commands.length).toBeGreaterThan(30)
     expect(commands.find(command => command.name === 'card')).toMatchObject({ alias: ['名片'], desc: '角色档案名片与探索进度' })
     expect(commands.some(command => command.name === 'note' || command.alias.includes('便签'))).toBe(false)
-    for (const command of ['理智', '名片', 'endfield.card', '成就列表', '干员列表', '干员面板 莱万汀', '危机 指标', '帝江号建设', '地区建设', '抽卡记录 1', '抽卡分析', '全服统计 国际服', '卡池信息', '公告', '公告详情 a1', '公告最新', '日历', '绑定列表', 'zmd']) {
+    for (const command of ['理智', '名片', 'endfield.card', '成就列表', '干员列表', '干员面板 莱万汀', '危机 指标', '帝江号建设', '地区建设', '抽卡记录 1', '抽卡分析', '卡池信息', '公告', '公告详情 a1', '公告最新', '日历', '绑定列表', 'zmd']) {
       const replies = await h.client.receive(command)
       expect(replies[0], command).toBe(defaults.commandReply)
       expect(replies.length, command).toBeGreaterThan(1)
       expect(replies.join('\n'), command).not.toMatch(/unknown|未知指令|业务请求失败|Cannot read|parse|Error|Unable to call/)
     }
+  })
+  it('removes global statistics while keeping personal gacha queries independent of its endpoint', async () => {
+    const urls: URL[] = []
+    await h.close()
+    h = await harness({}, mockTransport(url => urls.push(url)))
+    expect(commands.some(command => command.name === 'global' || command.alias.includes('全服统计'))).toBe(false)
+    expect(await h.client.receive('全服统计')).toEqual([])
+    const help = await h.service.execute('help', h.session()) as any
+    expect(help.text).not.toContain('全服统计')
+    const records = await h.service.execute('records', h.session(), 1) as any
+    const analysis = await h.service.execute('analysis', h.session()) as any
+    expect(records.text).toContain('莱万汀 UP')
+    expect(analysis.data.upPools.find((pool: any) => pool.poolName === '热烈色彩').images[0].tag).toBe('UP')
+    expect(urls.some(url => url.pathname === '/api/endfield/gacha/global-stats')).toBe(false)
   })
   it('does not let management commands enter panel quick matching', async () => {
     const spy = vi.spyOn(h.service.panels, 'panel')

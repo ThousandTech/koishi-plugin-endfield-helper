@@ -13,7 +13,7 @@ export function poolUpNames(pool: Data): string[] {
   return names([...array(pool.star6_chars), ...array(pool.star6_weapons)].filter(item => item.is_up))
 }
 export interface UpInfo { byPool: Record<string, string[]>; active: Record<string, { pool: string; names: string[] }> }
-export function upInfo(pools: Data, activities: unknown, global: Data = {}): UpInfo {
+export function upInfo(pools: Data, activities: unknown): UpInfo {
   const info: UpInfo = { byPool: {}, active: {} }
   const put = (pool: string, list: string[]) => { if (pool && list.length) info.byPool[pool] = [...new Set([...(info.byPool[pool] || []), ...list])] }
   for (const p of array(pools.pools)) {
@@ -30,7 +30,6 @@ export function upInfo(pools: Data, activities: unknown, global: Data = {}): UpI
     const type = act.type === '武库申领' ? 'weapon' : act.type === '特许寻访' ? 'limited' : ''
     if (type && act.is_active && !info.active[type]) info.active[type] = { pool, names: list }
   }
-  for (const p of [...array(global.stats?.pool_periods), ...array(global.stats?.weapon_pool_periods)]) put(s(p.pool_name), names(p.up_char_names || p.up_weapon_names))
   return info
 }
 export function isUp(name: string, pool: string, type: string, info: UpInfo): boolean | undefined {
@@ -105,24 +104,4 @@ export function recordView(b: Binding, raw: Data, statsRaw: Data, page: number, 
   const records = array<GachaRecord>(raw.records).map((r, i) => ({ index: i + 1 + (page - 1) * 10, rarity: r.rarity, starClass: `star${r.rarity}`, name: r.char_name || r.item_name, isUp: isUp(s(r.char_name || r.item_name), r.pool_name, r.pool_type, info) === true, avatar: r.avatar || r.icon || '', free: !!r.is_free }))
   return { template: 'gacha/gacha-record', data: { ...user(b), title: '抽卡记录', totalCount: stats.total_count ?? 0, star6: stats.star6_count ?? 0, star5: stats.star5_count ?? 0, star4: stats.star4_count ?? 0, page,
     poolSections: [{ label: '最近记录', total: raw.total ?? records.length, page, pages: raw.pages ?? 1, hasRecords: !!records.length, records }] }, text: `抽卡记录（第 ${page}/${raw.pages ?? 1} 页）\n${records.map(r => `${r.index}. ★${r.rarity} ${r.name}${r.isUp ? ' UP' : ''}${r.free ? ' 免费' : ''}`).join('\n') || '暂无记录。'}` }
-}
-export function globalView(raw: Data, provider: string, period: string, tz: string): View {
-  const stats = o(raw.stats ?? raw), pool = o(stats.current_pool)
-  const poolSections = poolTypes.map(([key, label]) => {
-    const d = o(stats.by_type?.[key]), rank = o(stats.ranking?.[key]), up = names(key === 'weapon' ? pool.up_weapon_names || pool.up_weapon_name : pool.up_char_names || pool.up_char_name)
-    const ranking = (rows: unknown) => array(rows).map(r => ({ char_name: r.char_name || '-', count: r.count ?? 0, percent: n(r.percent).toFixed(1), isUp: up.includes(r.char_name) }))
-    const dist = array(d.distribution), max = Math.max(1, ...dist.map(x => n(x.count)))
-    return { key, label, total: n(d.total), star6: n(d.star6), star5: n(d.star5), star4: n(d.star4), avgPity: d.avg_pity == null ? '-' : n(d.avg_pity).toFixed(1), star6Rate: d.total ? `${(n(d.star6) / n(d.total) * 100).toFixed(2)}%` : '0%',
-      distributionList: dist.map(x => ({ range: x.range || '-', count: n(x.count), height: Math.max(8, n(x.count) / max * 100) })), showRanking: key !== 'beginner', rankingList6: ranking(rank.six_star).slice(0, 8), rankingList5: ranking(rank.five_star).slice(0, 9), rankingTab6: '6星', rankingTab5: '5星' }
-  })
-  const periodData = array(stats.pool_periods).find(p => p.pool_name === period || (!period && names(p.up_char_names).includes(pool.up_char_name)))
-  const rate = periodData?.star6_count ? n(periodData.up_count) / n(periodData.star6_count) * 100 : pool.up_percent ?? pool.up_rate
-  const weaponData = array(stats.weapon_pool_periods).find(p => p.pool_name === period || (!period && names(p.up_weapon_names).includes(pool.up_weapon_name)))
-  const weaponRate = weaponData?.star6_count ? n(weaponData.up_count) / n(weaponData.star6_count) * 100 : pool.up_weapon_percent ?? pool.up_weapon_rate
-  const data = { title: `后端收录样本统计${provider === 'skport' ? '（国际服）' : ''}`, periodLabel: period || '当期 UP', totalPulls: n(stats.total_pulls), totalUsers: n(stats.total_users), star6: n(stats.star6_total),
-    globalAvgPity: stats.avg_pity == null ? '-' : n(stats.avg_pity).toFixed(2), syncTime: formatTime(raw.last_update, tz) || (raw.cached ? '缓存约5分钟' : '刚刚'), showUpBlock: !!(pool.up_char_name || pool.up_char_names?.length || pool.up_weapon_name),
-    upName: pool.up_char_name || names(pool.up_char_names).join('、'), upWeaponName: pool.up_weapon_name || '', upWinRate: rate == null ? '未知' : `${n(rate).toFixed(1)}%`, upWinRateNum: Math.max(0, Math.min(100, n(rate))),
-    upWeaponWinRate: weaponRate == null ? '未知' : `${n(weaponRate).toFixed(1)}%`, upWeaponWinRateNum: Math.max(0, Math.min(100, n(weaponRate))), official: stats.by_channel?.official, bilibili: stats.by_channel?.bilibili,
-    poolSections, periodHint: '全服统计仅为后端收录样本，不代表全部游戏用户。参数：全服统计 [干员或卡池] [国际服]' }
-  return { template: 'gacha/global-stats', data, text: `${data.title}\n样本用户 ${data.totalUsers}，总抽数 ${data.totalPulls}，六星 ${data.star6}，平均 ${data.globalAvgPity} 抽\n${poolSections.map(p => `${p.label} ${p.total} 抽 / 六星 ${p.star6}`).join('\n')}\n${data.periodHint}` }
 }

@@ -7,7 +7,7 @@ import { binding, character, fullChar } from './fixtures'
 import type { View } from '../src/types'
 const cases: [string, string, any?][] = [
   ['achievement/achievement', 'achievements'], ['announcement/detail', 'announcement-latest'], ['announcement/list', 'announcements'], ['area/area', 'area'], ['area/spaceship', 'spaceship'], ['calendar/calendar', 'calendar'],
-  ['crisis-contract/crisis-contract', 'crisis', '指标'], ['enduid/bind-list', 'bindings'], ['gacha/gacha-analysis', 'analysis'], ['gacha/gacha-record', 'records', 1], ['gacha/global-stats', 'global'], ['help/help', 'help'], ['note/note', 'card'], ['operator/list', 'operators'], ['operator/operator', 'panel', '莱万汀'], ['stamina/stamina', 'stamina'],
+  ['crisis-contract/crisis-contract', 'crisis', '指标'], ['enduid/bind-list', 'bindings'], ['gacha/gacha-analysis', 'analysis'], ['gacha/gacha-record', 'records', 1], ['help/help', 'help'], ['note/note', 'card'], ['operator/list', 'operators'], ['operator/operator', 'panel', '莱万汀'], ['stamina/stamina', 'stamina'],
 ]
 export { cases }
 describe('committed Nunjucks templates and material rules', () => {
@@ -20,7 +20,7 @@ describe('committed Nunjucks templates and material rules', () => {
     const html = h.service.renderer.compile(result)
     expect(html).toContain('<html'); expect(html).not.toMatch(/{{|{%|<script|\sonerror=/)
   })
-  it('keeps all 16 supported templates accounted for', () => { expect(cases.map(c => c[0]).sort()).toEqual([...templates].sort()) })
+  it('keeps all supported templates accounted for', () => { expect(cases.map(c => c[0]).sort()).toEqual([...templates].sort()) })
   it('prepares operator list geometry and colors without page scripts', async () => {
     const result = await h.service.execute('operators', h.session()) as View
     const html = h.service.renderer.compile(result)

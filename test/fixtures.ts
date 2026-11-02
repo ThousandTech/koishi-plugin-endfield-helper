@@ -25,7 +25,6 @@ export const records: GachaRecord[] = [
   { seq_id: '6', pool_type: 'weapon', pool_name: '武库', rarity: 6, item_name: '熔铸之刃', gacha_ts: now / 1000 + 1 },
 ]
 export const stats = { stats: { total_count: 6, star6_count: 4, star5_count: 0, star4_count: 2 } }
-export const globalStats = { stats: { total_pulls: 10000, total_users: 500, star6_total: 200, avg_pity: 50, current_pool: { pool_name: '热烈色彩', up_char_name: '莱万汀' }, by_type: { limited: { total: 6000, star6: 130, star5: 870, star4: 5000, avg_pity: 46.2, distribution: [{ range: '1-10', count: 3 }, { range: '71-80', count: 40 }] } }, pool_periods: [{ pool_name: '热烈色彩', up_char_names: ['莱万汀'], star6_count: 130, up_count: 85 }], ranking: { limited: { six_star: [{ char_name: '莱万汀', count: 85, percent: 65.4 }] } } }, last_update: now / 1000 }
 export const crisis = { status: { name: '灰烬行动', highest: 24, challengeCount: 8, weeklyMission: { count: 2, total: 3 }, indicatorMission: { count: 8, total: 10 }, stageMission: { count: 1, total: 2 }, startAtTs: now / 1000 - 86400, endAtTs: now / 1000 + 86400 * 14 }, indicators: [{ id: 'risk1', name: '敌方强化', desc: '敌方生命提升 {hp:0%}', descParams: { hp: .3 }, score: 2, type: 1, unlocked: true }, { id: 'risk2', name: '行动限制', desc: '我方攻击降低 20%', score: 3, type: 2, unlocked: false }], dungeon: { name: '灰烬地带', desc: '固定测试地图', recommendLevel: 80, feature: ['高温地形', '连续作战'] }, history: { records: [{ score: 24, ts: now / 1000, passTs: 123, isPass: true, chars: [{ name: '莱万汀', avatarUrl: image, level: 80, potentialLevel: 2 }] }] } }
 
 export function mockTransport(onRequest?: (url: URL, init: RequestInit) => void): typeof fetch {
@@ -49,7 +48,6 @@ export function mockTransport(onRequest?: (url: URL, init: RequestInit) => void)
     else if (path === '/api/endfield/card/crisis-contract') data = crisis
     else if (path === '/api/endfield/gacha/records') { const rows = records.filter(r => !url.searchParams.get('pools') || r.pool_type === url.searchParams.get('pools')); data = { records: rows, total: rows.length, pages: 1 } }
     else if (path === '/api/endfield/gacha/stats') data = stats
-    else if (path === '/api/endfield/gacha/global-stats') data = globalStats
     else if (path === '/api/endfield/gacha/pool-chars') data = pools
     else if (path === '/api/wiki/activities') data = activities
     else if (path === '/api/announcements/latest') data = announcements.at(-1)

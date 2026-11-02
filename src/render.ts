@@ -10,7 +10,7 @@ import type { Config } from './config'
 import { type Data, type View } from './types'
 
 export const resourceRoot = resolve(__dirname, '../resources')
-export const templates = ['achievement/achievement', 'announcement/detail', 'announcement/list', 'area/area', 'area/spaceship', 'calendar/calendar', 'crisis-contract/crisis-contract', 'enduid/bind-list', 'gacha/gacha-analysis', 'gacha/gacha-record', 'gacha/global-stats', 'help/help', 'note/note', 'operator/list', 'operator/operator', 'stamina/stamina'] as const
+export const templates = ['achievement/achievement', 'announcement/detail', 'announcement/list', 'area/area', 'area/spaceship', 'calendar/calendar', 'crisis-contract/crisis-contract', 'enduid/bind-list', 'gacha/gacha-analysis', 'gacha/gacha-record', 'help/help', 'note/note', 'operator/list', 'operator/operator', 'stamina/stamina'] as const
 export const richText = (text: string) => sanitizeHtml(text, { allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'em', 'ul', 'li', 'ol', 'img'], allowedAttributes: { img: ['src', 'alt'] }, allowedSchemes: ['https'], disallowedTagsMode: 'discard' })
 const mime: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' }
 export class Renderer {

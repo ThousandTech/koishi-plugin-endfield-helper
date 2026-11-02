@@ -11,7 +11,7 @@ import { defaults } from '../src/config'
 import { binding, mockTransport } from '../test/fixtures'
 import type { Data, View } from '../src/types'
 
-const cases: [string, any?][] = [['achievements'], ['announcement-latest'], ['announcements'], ['area'], ['spaceship'], ['calendar'], ['crisis', '指标'], ['bindings'], ['analysis'], ['records', 1], ['global'], ['help'], ['note'], ['operators'], ['panel', '莱万汀'], ['stamina']]
+const cases: [string, any?][] = [['achievements'], ['announcement-latest'], ['announcements'], ['area'], ['spaceship'], ['calendar'], ['crisis', '指标'], ['bindings'], ['analysis'], ['records', 1], ['help'], ['note'], ['operators'], ['panel', '莱万汀'], ['stamina']]
 function variant(data: Data, mode: string): Data {
   const visit = (v: any): any => {
     if (Array.isArray(v)) return mode === 'empty' ? [] : mode === 'many' && v.length && typeof v[0] === 'object' ? Array.from({ length: Math.min(24, v.length * 4) }, (_, i) => visit(v[i % v.length])) : v.map(visit)

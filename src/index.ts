@@ -12,7 +12,7 @@ import { Renderer } from './render'
 import { defineModels, Store } from './store'
 import { Tasks, type Send } from './tasks'
 import { contracts, crisisView, pickContract } from './crisis'
-import { analysisView, globalView, names, poolTypes, poolUpNames, recordView, upInfo } from './gacha'
+import { analysisView, poolTypes, poolUpNames, recordView, upInfo } from './gacha'
 import { achievementView, announcementListView, announcementView, areaView, calendarView, formatTime, noteView, spaceshipView, staminaView } from './views'
 import { array, backendUser, callerFor, number as n, object as o, string as s, type Binding, type Caller, type Data, type GachaRecord, type Page, type SubscriptionKind, type Target, type View } from './types'
 
@@ -71,12 +71,11 @@ export class Endfield {
   private async primary(c: Caller) { const binding = await this.store.primary(c.platform, c.userId); if (!binding) throw new Error('未绑定账号，请发送「授权登陆」或「扫码绑定」。'); return binding }
   private async account(c: Caller) { const b = await this.primary(c); return { b, c: { ...c, token: b.token } } }
   private async up(c: Caller) {
-    const [pools, acts, global] = await Promise.all([
+    const [pools, acts] = await Promise.all([
       this.client.optional(this.client.get(c, '/api/endfield/gacha/pool-chars')),
       this.client.optional(this.client.get(c, '/api/wiki/activities')),
-      this.client.optional(this.client.get(c, '/api/endfield/gacha/global-stats')),
     ])
-    return upInfo(pools || {}, acts || [], global || {})
+    return upInfo(pools || {}, acts || [])
   }
   async sync(b: Binding, mode: 'panel' | 'gacha'): Promise<string> {
     const c = callerFor(b), panel = mode === 'panel'
@@ -184,17 +183,6 @@ export class Endfield {
     if (name === 'pools') {
       const raw = await this.client.get(c, '/api/endfield/gacha/pool-chars', { pool_type: arg })
       return array(raw.pools).map(p => `${p.pool_name || p.name} [${p.pool_type}]${p.is_current || p.is_active ? ' 当前' : ''}\nUP：${poolUpNames(p).join('、') || '资料未知'}`).join('\n') || '暂无卡池资料。'
-    }
-    if (name === 'global') {
-      const provider = s(arg).includes('国际服') ? 'skport' : '', query = s(arg).replaceAll('国际服', '').trim()
-      let raw = await this.client.get(c, '/api/endfield/gacha/global-stats', { pool_period: query, provider })
-      let period = query
-      if (query && array(raw.stats?.pool_periods).length) {
-        const hit = array(raw.stats.pool_periods).find(p => s(p.pool_name).includes(query) || names(p.up_char_names).some(name => name.includes(query)))
-        if (!hit) return `未找到包含「${query}」的统计期数。`
-        period = hit.pool_name; raw = await this.client.get(c, '/api/endfield/gacha/global-stats', { pool_period: period, provider })
-      }
-      return globalView(raw, provider, period, tz)
     }
     if (name === 'attendance') {
       const rows = await this.store.list(c.platform, c.userId); if (!rows.length) return '未绑定账号。'
