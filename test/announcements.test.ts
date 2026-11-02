@@ -30,7 +30,7 @@ describe('announcement list indices', () => {
     const list = await h.service.execute('announcements', h.session()) as View
     expect(list.data.list.map((item: Data) => item.index)).toEqual([1, 2])
     expect(list.data.list.map((item: Data) => item.id)).toEqual(['first/one', '7351'])
-    expect(list.text).toContain('ID：first/one')
+    expect(list.text).not.toContain('ID：')
     expect(list.text).toContain('1. 第一页第一条')
     expect(list.text).toContain('2. 第一页第二条')
     expect(list.text).toContain('公告 <本页序号>')
@@ -124,12 +124,11 @@ describe('announcement list indices', () => {
     expect(paths.at(-1)).toBe('/api/announcements/second-row')
   })
 
-  it('preserves explicit numeric ID lookup, nonnumeric shorthand, and latest without changing the viewed page', async () => {
-    await h.service.execute('announcement-detail', h.session(), '12345')
-    expect(paths.at(-1)).toBe('/api/announcements/12345')
+  it('rejects nonnumeric ID shorthand while preserving latest and the viewed page', async () => {
     await h.service.execute('announcement-page', h.session(), 2)
-    await h.service.execute('announcements', h.session(), 'existing-id')
-    expect(paths.at(-1)).toBe('/api/announcements/existing-id')
+    const before = paths.length
+    expect(await h.service.execute('announcements', h.session(), 'existing-id')).toContain('公告序号不正确')
+    expect(paths).toHaveLength(before)
     await h.service.execute('announcements', h.session(), '最新')
     expect(paths.at(-1)).toBe('/api/announcements/latest')
     await h.service.execute('announcement-latest', h.session())
@@ -151,7 +150,8 @@ describe('announcement list indices', () => {
     expect(list.join('\n')).toContain('1. 第二页第一条')
     await h.client.receive('/公告 2')
     expect(paths.at(-1)).toBe('/api/announcements/second-two')
+    const before = paths.length
     await h.client.receive('公告详情 12345')
-    expect(paths.at(-1)).toBe('/api/announcements/12345')
+    expect(paths).toHaveLength(before)
   })
 })

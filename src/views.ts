@@ -94,7 +94,7 @@ export function announcementListView(raw: Data, tz: string, page: number): View 
   const rows = array(raw.list ?? raw.announcements ?? raw.items)
   const list = rows.map((item, i) => ({ index: i + 1, title: item.title || '未知标题', timeStr: formatTime(item.published_at_ts, tz), coverUrl: cover(item), id: announcementItemId(item) }))
   const footerLine1 = '公告 <本页序号> / 公告列表 <页码> / 公告最新'
-  return { template: 'announcement/list', data: { listHeader: '终末地公告', listSubtitle: `第 ${page} 页，共 ${raw.total ?? '未知'} 条`, list, footerLine1, pageWidth: 560 }, text: `终末地公告（第 ${page} 页）\n${list.map(item => `${item.index}. ${item.title} ${item.timeStr}（ID：${item.id}）`).join('\n') || '暂无公告。'}\n${footerLine1}` }
+  return { template: 'announcement/list', data: { listHeader: '终末地公告', listSubtitle: `第 ${page} 页，共 ${raw.total ?? '未知'} 条`, list, footerLine1, pageWidth: 560 }, text: `终末地公告（第 ${page} 页）\n${list.map(item => `${item.index}. ${item.title} ${item.timeStr}`).join('\n') || '暂无公告。'}\n${footerLine1}` }
 }
 export function calendarView(raw: unknown, tz: string, now = Date.now()): View {
   const rows = array(Array.isArray(raw) ? raw : o(raw).activities ?? o(raw).list)

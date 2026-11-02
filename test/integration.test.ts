@@ -12,7 +12,7 @@ describe('Koishi + real SQLite', () => {
     expect(commands.length).toBeGreaterThan(30)
     expect(commands.find(command => command.name === 'card')).toMatchObject({ alias: ['名片'], desc: '角色档案名片与探索进度' })
     expect(commands.some(command => command.name === 'note' || command.alias.includes('便签'))).toBe(false)
-    for (const command of ['理智', '名片', 'endfield.card', '成就列表', '干员列表', '干员面板 莱万汀', '危机 指标', '帝江号建设', '地区建设', '抽卡记录 1', '抽卡分析', '卡池信息', '公告', '公告详情 a1', '公告最新', '日历', '绑定列表', 'zmd']) {
+    for (const command of ['理智', '名片', 'endfield.card', '成就列表', '干员列表', '干员面板 莱万汀', '危机 指标', '帝江号建设', '地区建设', '抽卡记录 1', '抽卡分析', '卡池信息', '公告', '公告最新', '日历', '绑定列表', 'zmd']) {
       const replies = await h.client.receive(command)
       expect(replies[0], command).toBe(defaults.commandReply)
       expect(replies.length, command).toBeGreaterThan(1)

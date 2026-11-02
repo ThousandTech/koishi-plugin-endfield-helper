@@ -61,7 +61,7 @@ cd D:\code\endfield\koishi-plugin-endfield
 
 - `client.test.ts`：协议路径、大小写参数、每请求调用者隔离、响应包装、认证与分页。
 - `integration.test.ts`：Koishi 指令路由、绑定隔离、主绑定和快捷面板查询。
-- `announcements.test.ts`：公告序号映射、分页快照、用户/会话隔离、异常提示与 ID 查询兼容。
+- `announcements.test.ts`：公告序号映射、分页快照、用户/会话隔离与异常提示。
 - `cli.test.ts`：单进程连续命令、独立进程映射重置和执行前参数检查。
 - `login.test.ts`：网页授权、扫码、取消、过期、超时、拒绝、重复流程、多角色选择、消息撤回失败和密钥不落库。
 - `domain.test.ts`：抽卡继承与免费记录、未知历史 UP、危机表达式、成就优先级和时区。
