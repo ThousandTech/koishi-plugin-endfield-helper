@@ -116,7 +116,10 @@ export class Logins {
       await sleep(2000, signal)
       let state: Data
       try { state = await this.client.get(c, mode === 'auth' ? `/api/v1/authorization/requests/${encodeURIComponent(initial.request_id)}/status` : '/login/endfield/qr/status', mode === 'qr' ? { framework_token: initial.framework_token } : undefined, signal) }
-      catch (e) { if (e instanceof ApiError && e.kind === 'network' && !signal.aborted) continue; throw e }
+      catch (e) {
+        if (e instanceof ApiError && !signal.aborted && (e.kind === 'network' || mode === 'qr' && e.kind === 'business' && e.message.includes('等待扫码'))) continue
+        throw e
+      }
       if (['rejected', 'denied'].includes(state.status)) throw new Error('授权已被拒绝。')
       if (['expired', 'failed', 'cancelled', 'canceled'].includes(state.status)) throw new Error('授权已过期、取消或失败，请重新发起。')
       if (mode === 'auth' && ['used', 'approved'].includes(state.status) && state.framework_token) return state as LoginResult
