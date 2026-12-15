@@ -5,7 +5,7 @@ import type { Assets } from '../src/assets'
 import type { View } from '../src/types'
 
 const view: View = { template: 'stamina/stamina', data: {}, text: '理智查询' }
-function setup(timeout = 1000) {
+function setup(renderConcurrency = 2) {
   const controller = new AbortController(), releases: (() => void)[] = [], pages: any[] = []
   const browser = { close: vi.fn() }
   const service = { browser, page: vi.fn(async () => {
@@ -16,11 +16,23 @@ function setup(timeout = 1000) {
     }
     pages.push(page); return page
   }) }
-  const renderer = new Renderer(service as any, {} as Assets, { ...defaults, renderTimeout: timeout }, controller.signal)
+  const renderer = new Renderer(service as any, {} as Assets, { ...defaults, renderTimeout: 1000, renderConcurrency }, controller.signal)
   vi.spyOn(renderer, 'html').mockResolvedValue('<html><body><div>理智</div></body></html>')
   return { renderer, service, controller, releases, pages }
 }
 describe('renderer concurrency and unload', () => {
+  it('caps both default and legacy configurations at six pages', async () => {
+    for (const concurrency of [defaults.renderConcurrency, 8]) {
+      const r = setup(concurrency)
+      const tasks = Array.from({ length: 7 }, () => r.renderer.render(view))
+      await vi.waitFor(() => expect(r.releases).toHaveLength(6))
+      expect(r.service.page).toHaveBeenCalledTimes(6)
+      r.releases.shift()!()
+      await vi.waitFor(() => expect(r.service.page).toHaveBeenCalledTimes(7))
+      for (const release of r.releases) release()
+      await Promise.all(tasks)
+    }
+  })
   it('runs at most two pages and releases the queue after completion', async () => {
     const r = setup(), a = r.renderer.render(view), b = r.renderer.render(view), c = r.renderer.render(view)
     await vi.waitFor(() => expect(r.releases).toHaveLength(2))

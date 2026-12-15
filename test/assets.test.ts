@@ -26,6 +26,29 @@ describe('material fetch boundaries', () => {
       return req
     })
   }
+  it('shares six download slots across renders and skips cancelled waiters', async () => {
+    const a = assets(), cancelled = new AbortController()
+    const finishes: (() => void)[] = []
+    mocks.request.mockImplementation((_url, _options, callback) => {
+      const req = new EventEmitter()
+      return Object.assign(req, { end() {
+        finishes.push(() => callback(Object.assign(Readable.from([Buffer.from('image')]), {
+          statusCode: 200, headers: { 'content-type': 'image/png' },
+        })))
+      } })
+    })
+    const get = (i: number, signal?: AbortSignal) => a.get(`https://static.skland.com/${i}.png`, signal)
+    const active = Array.from({ length: 6 }, (_, i) => get(i))
+    await vi.waitFor(() => expect(finishes).toHaveLength(6))
+    const dropped = get(6, cancelled.signal), last = get(7)
+    cancelled.abort()
+    expect(await dropped).toBe('')
+    expect(mocks.request).toHaveBeenCalledTimes(6)
+    finishes.shift()!()
+    await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(7))
+    for (const finish of finishes) finish()
+    expect((await Promise.all([...active, last])).every(Boolean)).toBe(true)
+  })
   it('pins a validated public address and caches successful images', async () => {
     reply({ 'content-type': 'image/png' })
     const a = assets(), url = 'https://static.skland.com/test.png'

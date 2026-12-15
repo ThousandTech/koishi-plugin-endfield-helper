@@ -12,6 +12,26 @@ export async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
     signal?.addEventListener('abort', abort, { once: true })
   })
 }
+/** FIFO slots for work that can expire while waiting. */
+export class ConcurrencyLimit {
+  private waiters = new Set<() => void>()
+  constructor(private available: number) {}
+  async acquire(signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted()
+    if (this.available > 0) { this.available--; return }
+    return new Promise<void>((resolve, reject) => {
+      const ready = () => { this.waiters.delete(ready); signal.removeEventListener('abort', abort); resolve() }
+      const abort = () => { this.waiters.delete(ready); reject(new Error('渲染排队超时或已取消')) }
+      this.waiters.add(ready)
+      signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+  release() {
+    const next = this.waiters.values().next().value
+    if (next) next()
+    else this.available++
+  }
+}
 /** Serialize modifications per owner, without blocking unrelated users. */
 export class KeyLock {
   private tails = new Map<string, Promise<unknown>>()

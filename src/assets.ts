@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { request } from 'node:https'
 import type { IncomingMessage } from 'node:http'
 import ipaddr from 'ipaddr.js'
-import type { Config } from './config'
+import { type Config, maxImageConcurrency } from './config'
+import { ConcurrencyLimit } from './lifecycle'
 
 const officialHosts = ['shallow.ink', 'skland.com', 'skport.com', 'hypergryph.com', 'hg-cdn.com', 'hypergryph.net', 'gryphline.com', 'gryphline.net', 'ak.hypergryph.com', 'bbs.hycdn.cn', 'static.prts.wiki', 'prts.wiki']
 const matches = (host: string, allowed: string) => host === allowed || host.endsWith('.' + allowed)
@@ -27,23 +28,27 @@ export async function validateAssetUrl(raw: string, extraHosts: string[] = []): 
   return u
 }
 export class Assets {
+  private readonly downloads = new ConcurrencyLimit(maxImageConcurrency)
   constructor(readonly directory: string, readonly config: Config, readonly signal: AbortSignal) {}
   async get(raw: string, taskSignal?: AbortSignal): Promise<string> {
     if (!raw || !/^https:\/\//i.test(raw)) return ''
-    // A download is shared only within the same renderer task; cancellation never affects another task.
     const id = createHash('sha256').update(raw).digest('hex')
     const path = join(this.directory, id + '.asset')
     try { if (Date.now() - (await stat(path)).mtimeMs < this.config.cacheTtl) return await readFile(path, 'utf8') } catch {}
+    const task = AbortSignal.any(taskSignal ? [this.signal, taskSignal] : [this.signal])
+    try { await this.downloads.acquire(task) } catch { return '' }
     try {
       let url = raw
       for (let redirects = 0; redirects < 5; redirects++) {
+        task.throwIfAborted()
         const checked = await validateAssetUrl(url, this.config.assetHosts)
         // Pin the checked public address on the actual socket, preventing DNS-rebinding
         // between validation and connection. TLS still verifies the original hostname.
         const addresses = await lookup(checked.hostname, { all: true })
         if (!addresses.length || addresses.some(a => ipaddr.process(a.address).range() !== 'unicast')) return ''
         const address = addresses[0]
-        const signal = AbortSignal.any([this.signal, AbortSignal.timeout(10000), ...(taskSignal ? [taskSignal] : [])])
+        const signal = AbortSignal.any([task, AbortSignal.timeout(20000)])
+        signal.throwIfAborted()
         const response = await new Promise<IncomingMessage>((resolve, reject) => {
           const req = request(checked, { signal, family: address.family,
             lookup: (_host, _options, callback) => callback(null, address.address, address.family),
@@ -69,7 +74,7 @@ export class Assets {
         await writeFile(path, result)
         return result
       }
-    } catch {}
+    } catch {} finally { this.downloads.release() }
     return ''
   }
   async cleanup() {

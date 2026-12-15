@@ -4,5 +4,8 @@ import { resolve } from 'node:path'
 // currently wraps a CJS Loader class as a namespace on Node 24.
 export default defineConfig({
   resolve: { alias: [{ find: /^koishi$/, replacement: resolve('node_modules/koishi/lib/index.cjs') }] },
-  test: { testTimeout: 20000, hookTimeout: 20000, fileParallelism: false },
+  test: {
+    include: ['test/**/*.test.ts'],
+    testTimeout: 20000, hookTimeout: 20000, fileParallelism: false,
+  },
 })

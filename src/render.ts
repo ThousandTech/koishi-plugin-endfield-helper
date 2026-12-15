@@ -6,7 +6,8 @@ import sanitizeHtml from 'sanitize-html'
 import type { Page } from 'puppeteer-core'
 import type Puppeteer from 'koishi-plugin-puppeteer'
 import { Assets } from './assets'
-import type { Config } from './config'
+import { type Config, maxImageConcurrency } from './config'
+import { ConcurrencyLimit } from './lifecycle'
 import { type Data, type View } from './types'
 
 export const resourceRoot = resolve(__dirname, '../resources')
@@ -16,10 +17,10 @@ const mime: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg'
 export class Renderer {
   readonly env = new nunjucks.Environment(new nunjucks.FileSystemLoader(resourceRoot, { noCache: true }), { autoescape: true })
   private pages = new Set<Page>()
-  private active = 0
-  private waiters = new Set<() => void>()
+  private readonly slots: ConcurrencyLimit
   private locals = new Map<string, Promise<string>>()
   constructor(readonly service: Pick<Puppeteer, 'page'>, readonly assets: Assets, readonly config: Config, readonly signal: AbortSignal) {
+    this.slots = new ConcurrencyLimit(Math.min(config.renderConcurrency, maxImageConcurrency))
     this.env.addFilter('take', (v, end) => v?.slice(0, end) ?? [])
   }
   private async local(url: string): Promise<string> {
@@ -55,20 +56,9 @@ export class Renderer {
     for (const [url, value] of replacements) html = html.split(url).join(value || 'data:image/png;base64,')
     return html
   }
-  private async acquire(signal: AbortSignal) {
-    while (this.active >= this.config.renderConcurrency) {
-      signal.throwIfAborted()
-      await new Promise<void>((resolve, reject) => {
-        const ready = () => { this.waiters.delete(ready); signal.removeEventListener('abort', abort); resolve() }
-        const abort = () => { this.waiters.delete(ready); reject(new Error('渲染排队超时或已取消')) }
-        this.waiters.add(ready); signal.addEventListener('abort', abort, { once: true })
-      })
-    }
-    signal.throwIfAborted(); this.active++
-  }
   async render(view: View): Promise<Buffer> {
     const signal = AbortSignal.any([this.signal, AbortSignal.timeout(this.config.renderTimeout)])
-    await this.acquire(signal)
+    await this.slots.acquire(signal)
     let page: Page | undefined
     let rejectAbort: (() => void) | undefined
     const onAbort = () => { void page?.close().catch(() => {}) }
@@ -121,7 +111,7 @@ export class Renderer {
       signal.removeEventListener('abort', onAbort)
       if (rejectAbort) signal.removeEventListener('abort', rejectAbort)
       if (page) { await page.close().catch(() => {}); this.pages.delete(page) }
-      this.active--; this.waiters.values().next().value?.()
+      this.slots.release()
     }
   }
   async close() { await Promise.allSettled([...this.pages].map(p => p.close())); this.pages.clear(); this.locals.clear() }
