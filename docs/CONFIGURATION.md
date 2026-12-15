@@ -16,8 +16,8 @@ Koishi 宿主需启用 Puppeteer 插件、它所需的 HTTP 服务和浏览器�
 | `authClientName` | `终末地机器人` | 授权申请显示名称 |
 | `commandReply` | `收到，正在处理，请稍候。` | 命令开始执行时先发送的文字回复，在查询、同步和图片渲染前发送；设为空字符串或纯空白可关闭 |
 | `operatorListBg` | `random` | 干员列表背景：`random`、`bg1.png`、`bg2.png` |
-| `renderTimeout` | 30000 ms | 每张图片渲染总时限，包含排队和素材加载 |
-| `renderConcurrency` | 2 | 插件同时占用的渲染页面数，允许 1-8 |
+| `renderTimeout` | 60000 ms | 每张图片渲染总时限，包含排队和素材加载 |
+| `renderConcurrency` | 6 | 同时渲染的页面数，可设为 1–6；内存有限时可调低 |
 | `requestTimeout` | 25000 ms | 单次后端请求超时 |
 | `loginTimeout` | 95000 ms | 登录交互总时限，非每一步独立时限 |
 | `announcementPollInterval` | 10 分钟 | 公告补取/投递间隔 |
@@ -32,6 +32,8 @@ Koishi 宿主需启用 Puppeteer 插件、它所需的 HTTP 服务和浏览器�
 | `cacheCleanupInterval` | 60000 ms | 过期素材清理间隔 |
 | `assetHosts` | 空数组 | 可附加的远程图片主机名；仍强制 HTTPS、公网 DNS 和重定向重新校验 |
 | `enableTasks` | true | 是否启动公告、理智、调度券和签到定时任务；适合本地验收时关闭 |
+
+每个插件实例的所有页面共享 6 个远程图片下载名额，单次 HTTPS 请求超时为 20 秒。渲染总时限包含排队、加载素材及截图，先到期的时限生效。
 
 渲染素材缓存位于 Koishi `baseDir/data/endfield/assets`。不可达、过期或不受允许的远程素材会在图片中省略；完整指令仍返回可读文字。
 
