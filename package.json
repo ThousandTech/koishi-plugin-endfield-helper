@@ -1,6 +1,6 @@
 {
   "name": "koishi-plugin-endfield-helper",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "终末地协议终端助手插件：同步状态，自动签到等功能",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
